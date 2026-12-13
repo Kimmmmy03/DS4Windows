@@ -1485,9 +1485,9 @@ namespace DS4Windows
             OutContType contType = Global.OutContType[index];
 
             OutSlotDevice slotDevice = null;
-            if (!getDInputOnly(index))
+            if (useDInputOnly[index] && !getDInputOnly(index))
             {
-                slotDevice = outputslotMan.FindExistUnboundSlotType(contType);
+                slotDevice = outputslotMan.TakeUnboundSlot(contType);
             }
 
             if (useDInputOnly[index])
@@ -1533,7 +1533,6 @@ namespace DS4Windows
                     }
                     else
                     {
-                        slotDevice.CurrentInputBound = OutSlotDevice.InputBound.Bound;
                         Xbox360OutDevice tempXbox = slotDevice.OutputDevice as Xbox360OutDevice;
 
                         // Enable ViGem feedback callback handler only if lightbar/rumble data output is enabled (if those are disabled then no point enabling ViGem callback handler call)
@@ -1597,7 +1596,6 @@ namespace DS4Windows
                     }
                     else
                     {
-                        slotDevice.CurrentInputBound = OutSlotDevice.InputBound.Bound;
                         DS4OutDevice tempDS4 = slotDevice.OutputDevice as DS4OutDevice;
 
                         // Enable ViGem feedback callback handler only if lightbar/rumble data output is enabled (if those are disabled then no point enabling ViGem callback handler call)
@@ -1638,7 +1636,7 @@ namespace DS4Windows
             }
         }
 
-        public void UnplugOutDev(int index, DS4Device device, bool immediate = false, bool force = false)
+        public void UnplugOutDev(int index, DS4Device device, bool immediate = false, bool force = false, bool holdForReconnect = false)
         {
             if (!useDInputOnly[index])
             {
@@ -1656,8 +1654,14 @@ namespace DS4Windows
                     if ((slotDevice.CurrentAttachedStatus == OutSlotDevice.AttachedStatus.Attached &&
                         slotDevice.CurrentReserveStatus == OutSlotDevice.ReserveStatus.Dynamic) || force)
                     {
-                        //slotDevice.CurrentInputBound = OutSlotDevice.InputBound.Unbound;
-                        outputslotMan.DeferredRemoval(dev, index, outputDevices, immediate);
+                        if (holdForReconnect && !force)
+                        {
+                            outputslotMan.HoldForReconnect(slotDevice);
+                        }
+                        else
+                        {
+                            outputslotMan.DeferredRemoval(dev, index, outputDevices, immediate);
+                        }
                     }
                     else if (slotDevice.CurrentAttachedStatus == OutSlotDevice.AttachedStatus.Attached)
                     {
@@ -2642,7 +2646,9 @@ namespace DS4Windows
                     CurrentState[ind].Battery = PreviousState[ind].Battery = 0; // Reset for the next connection's initial status change.
                     if (!useDInputOnly[ind])
                     {
-                        UnplugOutDev(ind, device);
+                        // Games should not notice a short dropout, for example when the cable is pulled.
+                        // Not needed while the service is stopping
+                        UnplugOutDev(ind, device, holdForReconnect: running);
                     }
                     else if (!device.PrimaryDevice)
                     {

@@ -32,6 +32,8 @@ namespace DS4Windows
     public class OutputSlotManager
     {
         public const int DELAY_TIME = 500; // measured in ms
+        // Time a virtual controller stays connected while its input controller is gone
+        public const int RECONNECT_HOLD_TIME = 10000; // measured in ms
         private OutSlotDevice[] outputSlots;/* = new OutSlotDevice[Global.MAX_DS4_CONTROLLER_COUNT]
         {
             new OutSlotDevice(0), new OutSlotDevice(1),
@@ -64,6 +66,9 @@ namespace DS4Windows
 
         private int queuedTasks = 0;
         private ReaderWriterLockSlim queueLocker;
+        // Guards taking over a held virtual controller against its removal when the hold time ends
+        private readonly object holdLocker = new object();
+        private readonly int[] holdIds = new int[ControlService.CURRENT_DS4_CONTROLLER_LIMIT];
 
         public bool RunningQueue { get => queuedTasks > 0; }
         public OutSlotDevice[] OutputSlots { get => outputSlots; }
@@ -100,14 +105,17 @@ namespace DS4Windows
 
         public void Stop(bool immediate = false)
         {
-            UnplugRemainingControllers(immediate);
-            while (RunningQueue)
+            lock (holdLocker)
             {
-                Thread.SpinWait(500);
-            }
+                UnplugRemainingControllers(immediate);
+                while (RunningQueue)
+                {
+                    Thread.SpinWait(500);
+                }
 
-            deviceDict.Clear();
-            revDeviceDict.Clear();
+                deviceDict.Clear();
+                revDeviceDict.Clear();
+            }
         }
 
         public OutputDevice AllocateController(OutContType contType, ViGEmClient client)
@@ -313,6 +321,58 @@ namespace DS4Windows
             }
 
             return temp;
+        }
+
+        /// <summary>
+        /// Find a connected virtual controller without an input controller and bind it
+        /// </summary>
+        public OutSlotDevice TakeUnboundSlot(OutContType contType)
+        {
+            lock (holdLocker)
+            {
+                OutSlotDevice slotDevice = FindExistUnboundSlotType(contType);
+                if (slotDevice != null)
+                {
+                    slotDevice.CurrentInputBound = OutSlotDevice.InputBound.Bound;
+                }
+
+                return slotDevice;
+            }
+        }
+
+        /// <summary>
+        /// Keep a virtual controller connected with neutral input, so a controller that
+        /// reconnects in time can take it over. It is removed when the hold time ends
+        /// </summary>
+        public void HoldForReconnect(OutSlotDevice slotDevice, int holdTime = RECONNECT_HOLD_TIME)
+        {
+            OutputDevice outputDevice = slotDevice.OutputDevice;
+            int holdId;
+            lock (holdLocker)
+            {
+                holdId = ++holdIds[slotDevice.Index];
+                outputDevice.ResetState();
+                outputDevice.RemoveFeedbacks();
+                slotDevice.CurrentInputBound = OutSlotDevice.InputBound.Unbound;
+            }
+
+            AppLogger.LogToGui($"Keeping virtual {outputDevice.GetDeviceType()} Controller in output slot #{slotDevice.Index + 1} for {holdTime / 1000} s in case the controller reconnects", false);
+            Task.Delay(holdTime).ContinueWith(_ => EndHold(slotDevice, outputDevice, holdId));
+        }
+
+        private void EndHold(OutSlotDevice slotDevice, OutputDevice outputDevice, int holdId)
+        {
+            lock (holdLocker)
+            {
+                // Skip if it was taken over, held again, replaced or made permanent meanwhile
+                if (holdIds[slotDevice.Index] == holdId &&
+                    slotDevice.OutputDevice == outputDevice &&
+                    slotDevice.CurrentInputBound == OutSlotDevice.InputBound.Unbound &&
+                    slotDevice.CurrentReserveStatus == OutSlotDevice.ReserveStatus.Dynamic)
+                {
+                    DeferredRemoval(outputDevice, -1, null);
+                }
+            }
         }
 
         public void UnplugRemainingControllers(bool immediate=false)
