@@ -395,6 +395,11 @@ namespace DS4Windows
                                 AppLogger.LogToGui($"{DS4WinWPF.Properties.Resources.FoundController} {ds4Device.getMacAddress()} ({ds4Device.getConnectionType()}) ({ds4Device.DisplayName}).",false);
                             }
                         }
+                        else if (!DisabledDevices.Contains(hDevice))
+                        {
+                            // Not used: the same controller is already connected another way, or it has no valid serial
+                            hDevice.CloseDevice();
+                        }
                     }
                 }
             }
@@ -430,6 +435,11 @@ namespace DS4Windows
                 Devices.Clear();
                 DevicePaths.Clear();
                 deviceSerials.Clear();
+                foreach (HidDevice hDevice in DisabledDevices)
+                {
+                    hDevice.CloseDevice();
+                }
+
                 DisabledDevices.Clear();
                 serialDevices.Clear();
             }
