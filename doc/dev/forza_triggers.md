@@ -4,7 +4,7 @@ Updated: 2026-12-13 20:52
 
 This feature turns local Forza Data Out telemetry into adaptive trigger effects on connected DualSense controllers. It is on by default and can be disabled in DS4Windows Settings under Forza Horizon 6. While the service is running, DS4Windows checks for the process `forzahorizon6` every 5 seconds and listens for telemetry only while the game runs. Stopping it, leaving a race, or receiving no valid packet for one second restores the profile's trigger effects.
 
-In the game, open Settings > HUD and Gameplay > Data Out. Turn Data Out on once in the game, set IP to 127.0.0.1, and set the port to the DS4Windows setting (default 20055). Change the port before enabling the checkbox. Allowed ports are 1024–65535; ports 5200–5300 are used by the game itself. The Xbox app version may need a Windows loopback exemption to send telemetry to a local listener.
+In the game, open Settings > HUD and Gameplay > Data Out. Turn Data Out on once in the game, set IP to 127.0.0.1, and set the port to the DS4Windows setting (default 20055). Change the port before enabling the checkbox. Allowed ports are 1024–65535; ports 5200–5300 are used by the game itself. The Xbox app version was tested on 2026-12-13 and needed no Windows loopback exemption. The Steam version has not been tested.
 
 Only 324-byte packets are accepted. The offsets below come from a community project, not the official Forza page. Multibyte values are little endian; nonfinite slip or speed values are rejected.
 

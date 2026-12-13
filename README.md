@@ -18,6 +18,7 @@ This is a community fork of [ds4windowsapp/DS4Windows](https://github.com/ds4win
 - [Download](#download)
 - [Requirements](#requirements)
 - [Getting started](#getting-started)
+- [Forza Horizon 6 adaptive triggers](#forza-horizon-6-adaptive-triggers)
 - [Troubleshooting](#troubleshooting)
 - [Build from source](#build-from-source)
 - [Contributing](#contributing)
@@ -30,7 +31,7 @@ Version 4.0.0 is in development and has not been released yet.
 
 - **New interface** with light and dark themes. The profile editor, settings and smaller windows still have their old layout and are being redone.
 - **Battery percentage** corrected for DualShock 4 and DualSense: 80% no longer shows as 100%.
-- **Forza Horizon 6 adaptive triggers** on a DualSense, through the game's own Data Out feature. Experimental and not yet confirmed in the game. See [how to set it up](doc/dev/forza_triggers.md).
+- **Forza Horizon 6 adaptive triggers** on a DualSense, through the game's own Data Out feature. See [how to set it up](#forza-horizon-6-adaptive-triggers).
 - **Touchpad profile switching** no longer clicks or moves the cursor. Fix by [POD-io](https://github.com/POD-io), from [schmaldeo/DS4Windows#102](https://github.com/schmaldeo/DS4Windows/pull/102).
 - **Startup:** the app starts in the tray and starts with Windows by default (you can turn this off in Settings). A small popup shows when a controller connects.
 - **Driver installers** are checked before they are started.
@@ -56,6 +57,29 @@ There is no 4.0.0 download yet. When it is ready, it will be on the [releases pa
 2. Run `DS4Windows.exe` and follow the welcome window to install the ViGEmBus driver.
 3. Connect the controller by USB, or pair it in the Windows Bluetooth settings.
 4. Click the tray icon to open the window, then choose or edit a profile.
+
+## Forza Horizon 6 adaptive triggers
+
+With a DualSense, L2 gets stiffer as you brake, both triggers vibrate when the tires slip, and R2 gives a short kick when you change gear.
+
+You need a DualSense and DS4Windows running. The feature is on by default. There is no separate profile to choose: the effects work on top of your current profile, and only while you drive.
+
+Set it up once in the game:
+
+1. Open **Settings > HUD and Gameplay > Data Out**.
+2. Set the IP address to `127.0.0.1`.
+3. Set the port to `20055`.
+4. Turn **Data Out** on. Do this last, after the port is set.
+5. Start driving. DS4Windows shows a small popup when the first data arrives.
+
+If the triggers do not change:
+
+- Make sure you are driving. The game sends no data in menus.
+- Check that the port in the game is the same as in DS4Windows, under **Settings > Forza Horizon 6**, and that the feature is turned on there.
+- Turn Data Out off and on again after changing the port.
+- Look for "Forza trigger listener started" on the Log page. It appears a few seconds after the game starts.
+
+Tested with the Xbox app version of the game and a DualSense over USB. The Steam version and Bluetooth have not been tested. The [technical notes](doc/dev/forza_triggers.md) describe the data format and the effects.
 
 ## Troubleshooting
 
