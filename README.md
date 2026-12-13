@@ -1,11 +1,8 @@
 # DS4Windows
 
-Like those other DS4 tools, but sexier.
+Use a DualShock 4, DualSense, Switch Pro or JoyCon controller on Windows as if it were an Xbox 360 controller, so it works in many more games.
 
-DS4Windows is an extract anywhere program that allows you to get the best
-DualShock 4 experience on your PC. By emulating an Xbox 360 controller, many
-more games are accessible. Other input controllers are also supported including the
-DualSense, Switch Pro, and JoyCon controllers (**first party hardware only**).
+This is a community fork of [ds4windowsapp/DS4Windows](https://github.com/ds4windowsapp/DS4Windows), which continues the work of Jays2Kings, Ryochan7 and schmaldeo. It is not affiliated with Sony, Microsoft or Nintendo.
 
 ![Controllers page, dark theme](doc/images/controllers-dark.png)
 
@@ -15,64 +12,79 @@ DualSense, Switch Pro, and JoyCon controllers (**first party hardware only**).
 
 *Screenshots show sample controllers.*
 
-This project is a fork of the work of Jays2Kings and Ryochan7. It adds various new features like switch 
-[debouncing](https://www.ganssle.com/debouncing.pdf), a tool that helps to fix stick drift and pitch and roll simulation
-for DS3 based on accelerometer value (which is a work of [sunnyqeen](https://github.com/sunnyqeen)).
+## Contents
 
-## About this fork
+- [What is new in 4.0.0](#what-is-new-in-400)
+- [Download](#download)
+- [Requirements](#requirements)
+- [Getting started](#getting-started)
+- [Troubleshooting](#troubleshooting)
+- [Build from source](#build-from-source)
+- [Contributing](#contributing)
+- [Credits](#credits)
+- [License](#license)
 
-This copy is maintained at https://github.com/Kimmmmy03/DS4Windows and is based on https://github.com/schmaldeo/DS4Windows.
+## What is new in 4.0.0
 
-What version 4.0.0 changes:
+Version 4.0.0 is in development and has not been released yet.
 
-- New interface with light and dark themes. The profile editor, settings and smaller windows still have their old layout and are being redone.
-- Runs on .NET 10.
-- Adaptive triggers on a DualSense in Forza Horizon 6, using the game's own Data Out feature ([how to set it up](doc/dev/forza_triggers.md)). Not yet confirmed in the game.
-- Correct battery percentage for DualShock 4 and DualSense: 80% no longer shows as 100%.
-- Switching profiles by swiping the touchpad no longer clicks or moves the cursor.
-- Starts in the tray, starts with Windows by default (can be turned off in Settings), and shows a small popup when a controller connects.
-- Driver installers are checked before they are started.
-- English only.
+- **New interface** with light and dark themes. The profile editor, settings and smaller windows still have their old layout and are being redone.
+- **Battery percentage** corrected for DualShock 4 and DualSense: 80% no longer shows as 100%.
+- **Forza Horizon 6 adaptive triggers** on a DualSense, through the game's own Data Out feature. Experimental and not yet confirmed in the game. See [how to set it up](doc/dev/forza_triggers.md).
+- **Touchpad profile switching** no longer clicks or moves the cursor. Fix by [POD-io](https://github.com/POD-io), from [schmaldeo/DS4Windows#102](https://github.com/schmaldeo/DS4Windows/pull/102).
+- **Startup:** the app starts in the tray and starts with Windows by default (you can turn this off in Settings). A small popup shows when a controller connects.
+- **Driver installers** are checked before they are started.
+- **.NET 10** is now required.
+- **English only:** the translations were removed from this fork.
 
-The text below is by schmaldeo.
+## Download
 
-I've made this fork because some of the buttons on my controller started bouncing. Normally I would just add a
-feature that would fix my problem, make a pull request to the original repo and forget about the project. 
-The issue here is that Ryochan7 stopped maintaining the original project, so I decided to make slight 
-modifications to the code that detects if the installed version is up-to-date, so it now pulls version info from my 
-repo. This way if you install my version, you don't get the annoying popup saying your version is outdated. If there 
-are any feature requests, I'm more than happy to at least look at them and assess whether I could add them.
-
-## License
-
-DS4Windows is licensed under the terms of the GNU General Public License version 3.
-You can find a copy of the terms and conditions of that license at
-[https://www.gnu.org/licenses/gpl-3.0.txt](https://www.gnu.org/licenses/gpl-3.0.txt). The license is also
-available in this source code from the COPYING file.
-
-## Downloads
-
-- **[Main builds of DS4Windows](https://github.com/Kimmmmy03/DS4Windows/releases)**
-
-## Install
-
-You can install DS4Windows by downloading it from the [releases page](https://github.com/Kimmmmy03/DS4Windows/releases) and place it to your preferred place.
+There is no 4.0.0 download yet. When it is ready, it will be on the [releases page](https://github.com/Kimmmmy03/DS4Windows/releases). Until then you can [build it from source](#build-from-source).
 
 ## Requirements
 
-- Windows 10 or newer (Thanks Microsoft)
-- Microsoft [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
-- Visual C++ 2015-2022 Redistributable. [x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) or [x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)
-- [ViGEmBus](https://github.com/nefarius/ViGEmBus) driver (DS4Windows will install it for you)
-- **Sony** DualShock 4 or other supported controller
-- Connection method:
-  - Micro USB cable
-  - [Sony Wireless Adapter](https://www.amazon.com/gp/product/B01KYVLKG2)
-  - Bluetooth 4.0 (via an
-  [adapter like this](https://www.newegg.com/Product/Product.aspx?Item=N82E16833166126)
-  or built in pc). Only use of Microsoft BT stack is supported. CSR BT stack is
-  confirmed to not work with the DS4 even though some CSR adapters work fine
-  using Microsoft BT stack. Toshiba's adapters currently do not work.
-  *Disabling 'Enable output data' in the controller profile settings might help with latency issues, but will disable lightbar and rumble support.*
-- Disable **PlayStation Configuration Support** and
-**Xbox Configuration Support** options in Steam
+- Windows 10 or newer
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+- Visual C++ 2015-2022 Redistributable ([x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) or [x86](https://aka.ms/vs/17/release/vc_redist.x86.exe))
+- [ViGEmBus](https://github.com/nefarius/ViGEmBus) driver (DS4Windows can install it for you)
+- A supported controller. Only first-party hardware is supported.
+- A USB cable, the Sony Wireless Adapter, or Bluetooth 4.0 or newer with the Microsoft Bluetooth driver
+
+## Getting started
+
+1. Extract the DS4Windows zip to a folder of your choice. There is no installer.
+2. Run `DS4Windows.exe` and follow the welcome window to install the ViGEmBus driver.
+3. Connect the controller by USB, or pair it in the Windows Bluetooth settings.
+4. Click the tray icon to open the window, then choose or edit a profile.
+
+## Troubleshooting
+
+- **A game reacts twice to one button:** turn off **PlayStation Configuration Support** and **Xbox Configuration Support** in Steam.
+- **Bluetooth does not work:** CSR Bluetooth drivers do not work with the DualShock 4; use the Microsoft driver. Toshiba adapters are not supported.
+- **Delay over Bluetooth:** turning off **Enable output data** in the profile can help, but it also turns off the lightbar and rumble.
+- **Something else:** the Log page in the app shows what went wrong.
+
+## Build from source
+
+You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Clone or download this repository, then run these commands in its folder:
+
+```bash
+dotnet build DS4WindowsWPF.sln -c Release -p:Platform=x64
+dotnet test DS4WindowsTests/DS4WindowsTests.csproj -p:Platform=x64
+```
+
+## Contributing
+
+Pull requests are welcome. Keep each one to a single change, run the tests before you send it, and make sure saved profiles from older versions still load. The [profile version notes](doc/dev/profile_version_info.md) explain how the profile format changes.
+
+## Credits
+
+- [Jays2Kings](https://github.com/Jays2Kings) and Ryochan7: the original DS4Windows
+- [schmaldeo](https://github.com/schmaldeo/DS4Windows): button debouncing, the stick drift tool and later maintenance
+- [sunnyqeen](https://github.com/sunnyqeen): pitch and roll simulation for the DualShock 3
+- [POD-io](https://github.com/POD-io): touchpad profile switching fix
+- Everyone listed in [contributors.txt](contributors.txt)
+
+## License
+
+DS4Windows is licensed under the GNU General Public License version 3. See [LICENSE.txt](LICENSE.txt) and [NOTICE.txt](NOTICE.txt).
