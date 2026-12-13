@@ -58,6 +58,7 @@ namespace DS4Windows
         public const int AccelThreshold = 25;
         public const int BrakeThreshold = 40;
         public const float SpeedThreshold = 3;
+        public const float StandstillSpeed = 1;
         public const float SlipThreshold = 1;
         public const float MaxEffectSlip = 3;
         public const int MinimumAmplitude = 40;
@@ -87,14 +88,15 @@ namespace DS4Windows
             }
             byte amplitude = (byte)((int)(MinimumAmplitude + (MaximumAmplitude - MinimumAmplitude) *
                 Math.Clamp((packet.MaxSlip - SlipThreshold) / (MaxEffectSlip - SlipThreshold), 0, 1)) / EffectStep * EffectStep);
+            bool standstill = Math.Abs(packet.Speed) < StandstillSpeed;
             r2 = nowMs < gearKickUntil
                 ? LiveTriggerEffect.Vibration(GearKickFrequency, GearKickAmplitude, 0)
                 : packet.Accel > AccelThreshold && packet.MaxSlip > SlipThreshold
                     ? LiveTriggerEffect.Vibration(WheelspinFrequency, amplitude, 0)
-                    : LiveTriggerEffect.Resistance(ThrottleResistancePosition, BaseResistance);
+                    : standstill ? default : LiveTriggerEffect.Resistance(ThrottleResistancePosition, BaseResistance);
             l2 = packet.Brake > BrakeThreshold && packet.Speed > SpeedThreshold && packet.MaxSlip > SlipThreshold
                 ? LiveTriggerEffect.Vibration(LockedWheelFrequency, amplitude, 0)
-                : LiveTriggerEffect.Resistance(BrakeResistancePosition,
+                : standstill ? default : LiveTriggerEffect.Resistance(BrakeResistancePosition,
                     (byte)((BaseResistance + BrakeResistanceRange * packet.Brake / 255) / EffectStep * EffectStep));
             return true;
         }

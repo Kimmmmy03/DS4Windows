@@ -141,6 +141,23 @@ namespace DS4WindowsTests
         }
 
         [TestMethod]
+        public void StandstillHasNoResistance()
+        {
+            var mapper = new ForzaTriggerMapper();
+            mapper.TryMap(new ForzaPacket(true, 0, 0, 0, 0, 1), 0, out var l2, out var r2);
+            Assert.AreEqual(default, l2);
+            Assert.AreEqual(default, r2);
+            mapper.TryMap(new ForzaPacket(true, 0, 0.9f, 255, 255, 1), 1, out l2, out r2);
+            Assert.AreEqual(default, l2);
+            Assert.AreEqual(default, r2);
+            mapper.TryMap(new ForzaPacket(true, 2, 0, 255, 0, 1), 2, out _, out r2);
+            Assert.AreEqual(LiveTriggerEffect.Vibration(35, 112, 0), r2);
+            mapper.TryMap(new ForzaPacket(true, 0, 1, 100, 0, 1), 3, out l2, out r2);
+            Assert.AreEqual(LiveTriggerEffect.Resistance(20, 16), l2);
+            Assert.AreEqual(LiveTriggerEffect.Resistance(40, 30), r2);
+        }
+
+        [TestMethod]
         public void GearKickIgnoresNeutralAndResetsWhenRaceStops()
         {
             var mapper = new ForzaTriggerMapper();
