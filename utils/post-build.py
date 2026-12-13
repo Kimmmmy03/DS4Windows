@@ -7,32 +7,6 @@ target_dir = Path(sys.argv[1])
 project_dir = Path(sys.argv[2])
 version = sys.argv[3]
 
-# move l18n assemblies to a separate directory
-lang_dir = target_dir / "Lang"
-if not lang_dir.exists():
-    Path.mkdir(lang_dir)
-
-langs = ["ar", "cs", "de", "el", "es", "fi", "fr", "he", "hu-HU", "idn", "it", "ja", "ms",
-         "nl", "pl", "pt", "pt-BR", "ru", "se", "tr", "uk-UA", "vi", "zh-Hans", "zh-Hant", "zh-CN"]
-for lang in langs:
-    current_lang_dir = target_dir / lang
-    target_lang_dir = lang_dir / lang
-    if not target_lang_dir.exists():
-        target_lang_dir.mkdir()
-
-    if current_lang_dir.exists():
-        for file in current_lang_dir.iterdir():
-            if file.is_file():
-                shutil.move(file, target_lang_dir / file.name)
-        current_lang_dir.rmdir()
-
-
-# run the script injecting new dependency paths to DS4Windows.deps.json
-lang_script = project_dir.parent / "utils" / "inject_deps_path.py"
-deps_json_path = target_dir / "DS4Windows.deps.json"
-os.system(f"python {lang_script} {deps_json_path}")
-
-
 # write the version to newest.txt
 newest_txt = project_dir / "newest.txt"
 with open(newest_txt, 'w') as file:

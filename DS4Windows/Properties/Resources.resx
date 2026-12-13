@@ -331,9 +331,6 @@
   <data name="KeepThisSize" xml:space="preserve">
     <value>Keep this window size after closing</value>
   </data>
-  <data name="LanguagePackApplyRestartRequired" xml:space="preserve">
-    <value>Language pack change will take effect after DS4Windows application is restarted.</value>
-  </data>
   <data name="LatencyNotOverTen" xml:space="preserve">
     <value>Controller *number*'s latency now under 10ms</value>
   </data>

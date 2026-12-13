@@ -712,8 +712,7 @@ Public License instead of this License.  But first, please read
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="10,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock><Hyperlink x:Name="officialWebsiteLink" Click="OfficialWebsiteLink_Click" Foreground="{DynamicResource AccentColor}">Official Website</Hyperlink></TextBlock>
-                            <TextBlock Margin="20,0,0,0"><Hyperlink x:Name="sourceLink" Click="SourceLink_Click" Foreground="{DynamicResource AccentColor}">Source</Hyperlink></TextBlock>
+                            <TextBlock><Hyperlink x:Name="sourceLink" Click="SourceLink_Click" Foreground="{DynamicResource AccentColor}">Source</Hyperlink></TextBlock>
                             <TextBlock Margin="20,0,0,0"><Hyperlink x:Name="schmaldeoLink" Click="SchmaldeoLink_Click" Foreground="{DynamicResource AccentColor}">Schmaldeo</Hyperlink></TextBlock>
                             <TextBlock Margin="20,0,0,0"><Hyperlink Click="Ryochan7Link_Click" Foreground="{DynamicResource AccentColor}">Ryochan7</Hyperlink></TextBlock>
                         </StackPanel>

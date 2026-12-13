@@ -730,15 +730,6 @@ namespace DS4WinWPF.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Language pack change will take effect after DS4Windows application is restarted..
-        /// </summary>
-        public static string LanguagePackApplyRestartRequired {
-            get {
-                return ResourceManager.GetString("LanguagePackApplyRestartRequired", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Controller *number*&apos;s latency now under 10ms.
         /// </summary>
         public static string LatencyNotOverTen {

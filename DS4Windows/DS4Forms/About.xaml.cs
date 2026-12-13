@@ -31,18 +31,13 @@ namespace DS4WinWPF.DS4Forms
             InitializeComponent();
 
             // About window header branding
-            headerLb.Content = $"DS4Windows v{Global.exeversion} (Created by DS4-Windows.com Team)";
+            headerLb.Content = $"DS4Windows v{Global.exeversion} (github.com/Kimmmmy03/DS4Windows)";
         }
 
-
-        private void OfficialWebsiteLink_Click(object sender, RoutedEventArgs e)
-        {
-            Util.StartProcessHelper("https://ds4-windows.com");
-        }
 
         private void SourceLink_Click(object sender, RoutedEventArgs e)
         {
-            Util.StartProcessHelper("https://github.com/ds4windowsapp");
+            Util.StartProcessHelper("https://github.com/Kimmmmy03/DS4Windows");
         }
 
         private void SchmaldeoLink_Click(object sender, RoutedEventArgs e)

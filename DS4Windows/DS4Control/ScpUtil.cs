@@ -642,8 +642,6 @@ namespace DS4Windows
         public const int APP_CONFIG_VERSION = 2;
         public const string ASSEMBLY_RESOURCE_PREFIX = "pack://application:,,,/DS4Windows;";
         public const string RESOURCES_PREFIX = "/DS4Windows;component/Resources";
-        // Need to add additional probing path in code starting with .NET 6.
-        public const string PROBING_PATH = "Lang";
         public const string LANGUAGE_ASSEMBLY_NAME = "DS4Windows.resources.dll";
         public const string CUSTOM_EXE_CONFIG_FILENAME = "custom_exe_name.txt";
         public const string XML_EXTENSION = ".xml";
@@ -1446,16 +1444,6 @@ namespace DS4Windows
             }
         }
 
-        public static void SetCulture(string culture)
-        {
-            try
-            {
-                Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
-                CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo(culture);
-            }
-            catch { /* Skip setting culture that we cannot set */ }
-        }
-
         public static void CreateStdActions()
         {
             XmlDocument xDoc = new XmlDocument();
@@ -1694,6 +1682,18 @@ namespace DS4Windows
             get { return m_Config.startMinimized; }
         }
 
+        public static bool ShowConnectPopup
+        {
+            set { m_Config.showConnectPopup = value; }
+            get { return m_Config.showConnectPopup; }
+        }
+
+        public static bool StartupDefaultApplied
+        {
+            set { m_Config.startupDefaultApplied = value; }
+            get { return m_Config.startupDefaultApplied; }
+        }
+
         public static bool MinToTaskbar
         {
             set { m_Config.minToTaskbar = value; }
@@ -1779,6 +1779,24 @@ namespace DS4Windows
         public static void setOSCServerPort(int value)
         {
             m_Config.oscServPort = value;
+        }
+
+        public static bool isUsingForzaTriggers()
+        {
+            return m_Config.useForzaTriggers;
+        }
+        public static void setUsingForzaTriggers(bool state)
+        {
+            m_Config.useForzaTriggers = state;
+        }
+
+        public static int getForzaTriggerPortNum()
+        {
+            return m_Config.forzaTriggerPort;
+        }
+        public static void setForzaTriggerPort(int value)
+        {
+            m_Config.forzaTriggerPort = Math.Clamp(value, 1024, 65535);
         }
 
         public static bool isInterpretingOscMonitoring()
@@ -3292,8 +3310,9 @@ namespace DS4Windows
 
     public class Changelog
     {
-        public const string GITHUB_RELEASES_API_URI = "https://api.github.com/repos/schmaldeo/DS4Windows/releases";
-        public const string GITHUB_LATEST_RELEASE_API_URI = "https://api.github.com/repos/schmaldeo/DS4Windows/releases/latest";
+        public const string GITHUB_RELEASES_API_URI = "https://api.github.com/repos/Kimmmmy03/DS4Windows/releases";
+        public const string GITHUB_LATEST_RELEASE_API_URI = "https://api.github.com/repos/Kimmmmy03/DS4Windows/releases/latest";
+        public const string GITHUB_LATEST_RELEASE_PAGE = "https://github.com/Kimmmmy03/DS4Windows/releases/latest";
 
         private static bool? _newerVersionAvailable = null;
         private static Version _latestVersion;
@@ -3810,7 +3829,9 @@ namespace DS4Windows
         public int formHeight = DEFAULT_FORM_HEIGHT;
         public int formLocationX = 0;
         public int formLocationY = 0;
-        public Boolean startMinimized = false;
+        public Boolean startMinimized = true;
+        public bool showConnectPopup = true;
+        public bool startupDefaultApplied = false;
         public Boolean minToTaskbar = false;
         public DateTime lastChecked;
         public string lastVersionChecked = string.Empty;
@@ -3855,6 +3876,10 @@ namespace DS4Windows
 
         public const int DEFAULT_FLASH_WHEN_LATE_AT = 500;
         public int flashWhenLateAt = DEFAULT_FLASH_WHEN_LATE_AT;
+        public bool useForzaTriggers = true;
+        public const int DEFAULT_FORZA_TRIGGER_PORT = 20055;
+        public int forzaTriggerPort = DEFAULT_FORZA_TRIGGER_PORT;
+
         public bool useOSCServ = false;
 
         public const int DEFAULT_OSC_SERV_PORT = 9000;
@@ -8463,6 +8488,7 @@ namespace DS4Windows
             }
 
             oscServPort = Math.Clamp(oscServPort, 1024, 65535);
+            forzaTriggerPort = Math.Clamp(forzaTriggerPort, 1024, 65535);
             oscSendPort = Math.Clamp(oscSendPort, 1024, 65535);
             udpServPort = Math.Clamp(udpServPort, 1024, 65535);
 

@@ -22,7 +22,59 @@ namespace DS4WinWPF.Translations {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     public class Strings {
-        
+
+        public static string ShowConnectPopup {
+            get { return ResourceManager.GetString("ShowConnectPopup", resourceCulture); }
+        }
+
+        public static string ControllerConnectedTitle {
+            get { return ResourceManager.GetString("ControllerConnectedTitle", resourceCulture); }
+        }
+
+        public static string ControllerConnectedText {
+            get { return ResourceManager.GetString("ControllerConnectedText", resourceCulture); }
+        }
+
+        public static string DualSenseName {
+            get { return ResourceManager.GetString("DualSenseName", resourceCulture); }
+        }
+
+        public static string DualShock4Name {
+            get { return ResourceManager.GetString("DualShock4Name", resourceCulture); }
+        }
+
+        public static string PopupUsb {
+            get { return ResourceManager.GetString("PopupUsb", resourceCulture); }
+        }
+
+        public static string PopupBluetooth {
+            get { return ResourceManager.GetString("PopupBluetooth", resourceCulture); }
+        }
+
+        public static string StartupDefaultError {
+            get { return ResourceManager.GetString("StartupDefaultError", resourceCulture); }
+        }
+
+        public static string ForzaDetectedTitle {
+            get { return ResourceManager.GetString("ForzaDetectedTitle", resourceCulture); }
+        }
+
+        public static string ForzaWaitingText {
+            get { return ResourceManager.GetString("ForzaWaitingText", resourceCulture); }
+        }
+
+        public static string ForzaActiveTitle {
+            get { return ResourceManager.GetString("ForzaActiveTitle", resourceCulture); }
+        }
+
+        public static string ForzaActiveText {
+            get { return ResourceManager.GetString("ForzaActiveText", resourceCulture); }
+        }
+
+        public static string NoControllersHint {
+            get { return ResourceManager.GetString("NoControllersHint", resourceCulture); }
+        }
+
         private static global::System.Resources.ResourceManager resourceMan;
         
         private static global::System.Globalization.CultureInfo resourceCulture;
@@ -1846,6 +1898,15 @@ namespace DS4WinWPF.Translations {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The downloaded installer is not the expected file, so it was not started. Download it yourself from the driver's official GitHub page..
+        /// </summary>
+        public static string InstallerHashMismatch {
+            get {
+                return ResourceManager.GetString("InstallerHashMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Intro.
         /// </summary>
         public static string Intro {
@@ -1896,15 +1957,6 @@ namespace DS4WinWPF.Translations {
         public static string KBMPresetName {
             get {
                 return ResourceManager.GetString("KBMPresetName", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Use language pack.
-        /// </summary>
-        public static string LangPackControl_UseLangPack {
-            get {
-                return ResourceManager.GetString("LangPackControl.UseLangPack", resourceCulture);
             }
         }
         
@@ -2229,27 +2281,6 @@ namespace DS4WinWPF.Translations {
         public static string Name {
             get {
                 return ResourceManager.GetString("Name", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to .NET 8 Not Found.
-        /// </summary>
-        public static string Net8NoticeWin_WinTitle {
-            get {
-                return ResourceManager.GetString("Net8NoticeWin.WinTitle", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to DS4Windows version 3.3 will require the installation of the .NET 8 Desktop Runtime on your system  
-        ///[https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.0-windows-{0}-installer](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.0-windows-{0}-installer)  
-        ///
-        ///Please click OK to confirm that you have read the message. Press Cancel to be reminded again on the next application launch..
-        /// </summary>
-        public static string Net8NotInstalledWinNotice {
-            get {
-                return ResourceManager.GetString("Net8NotInstalledWinNotice", resourceCulture);
             }
         }
         
@@ -4059,5 +4090,32 @@ namespace DS4WinWPF.Translations {
                 return ResourceManager.GetString("Yes", resourceCulture);
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to Forza Horizon 6.
+        /// </summary>
+        public static string ForzaTriggerHeading {
+            get {
+                return ResourceManager.GetString("ForzaTriggerHeading", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Adaptive triggers in Forza Horizon 6 (DualSense).
+        /// </summary>
+        public static string EnableForzaTriggers {
+            get {
+                return ResourceManager.GetString("EnableForzaTriggers", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to In the game: Settings > HUD and Gameplay > Data Out: On, IP 127.0.0.1, and the same port as here. Ports 5200 to 5300 are used by the game itself.
+        /// </summary>
+        public static string ForzaTriggerHint {
+            get {
+                return ResourceManager.GetString("ForzaTriggerHint", resourceCulture);
+            }
+        }
+
     }
 }

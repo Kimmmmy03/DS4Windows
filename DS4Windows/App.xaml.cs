@@ -152,6 +152,8 @@ namespace DS4WinWPF
             DS4Windows.Global.FindConfigLocation();
             bool firstRun = DS4Windows.Global.firstRun;
 
+            ChangeTheme(DS4Windows.AppThemeChoice.Default, false);
+
             // Could not find unique profile location; does not exist or multiple places.
             // Advise user to specify where DS4Windows should save its configuation files
             // and profiles
@@ -197,6 +199,29 @@ namespace DS4WinWPF
                 logger.Info($@"Profiles.xml not read at location ${DS4Windows.Global.appdatapath}\Profiles.xml. Using default app settings");
             }
 
+            if (!DS4Windows.Global.StartupDefaultApplied)
+            {
+                try
+                {
+                    if (!StartupMethods.HasStartProgEntry() && !StartupMethods.HasTaskEntry())
+                        StartupMethods.WriteStartProgEntry();
+                }
+                catch (Exception ex)
+                {
+                    DS4Windows.AppLogger.LogToGui(DS4WinWPF.Translations.Strings.StartupDefaultError + ": " + ex.Message, true);
+                }
+                DS4Windows.Global.StartupDefaultApplied = true;
+                try
+                {
+                    if (!DS4Windows.Global.Save())
+                        DS4Windows.AppLogger.LogToGui(DS4WinWPF.Translations.Strings.StartupDefaultError, true);
+                }
+                catch (Exception ex)
+                {
+                    DS4Windows.AppLogger.LogToGui(DS4WinWPF.Translations.Strings.StartupDefaultError + ": " + ex.Message, true);
+                }
+            }
+
             // Ask user which devices the mapper should attempt to open when detected.
             // Currently only support DS4 by default to avoid extra complications from
             // Steam Input
@@ -229,8 +254,8 @@ namespace DS4WinWPF
                 DS4Windows.Global.CreateStdActions();
             }
 
-            // Have app use selected culture
-            SetUICulture(DS4Windows.Global.UseLang);
+            // Use invariant culture for English UI and existing number formatting
+            SetUICulture(string.Empty);
             DS4Windows.AppThemeChoice themeChoice = DS4Windows.Global.UseCurrentTheme;
             ChangeTheme(DS4Windows.Global.UseCurrentTheme, false);
 
@@ -238,11 +263,14 @@ namespace DS4WinWPF
             DS4Forms.MainWindow window = new DS4Forms.MainWindow(parser);
             MainWindow = window;
             window.IsInitialShow = true;
-            window.Show();
+            if ((DS4Windows.Global.StartMinimized || parser.Mini) && !DS4Windows.Global.MinToTaskbar)
+                new WindowInteropHelper(window).EnsureHandle();
+            else
+                window.Show();
             window.IsInitialShow = false;
 
             // Set up hooks for IPC command calls
-            HwndSource source = PresentationSource.FromVisual(window) as HwndSource;
+            HwndSource source = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
             CreateIPCClassNameMMF(source.Handle);
 
             window.CheckMinStatus();
@@ -379,10 +407,13 @@ namespace DS4WinWPF
                 bool readAppConfig = DS4Windows.Global.Load();
                 if (readAppConfig)
                 {
-                    // Have app use selected culture
-                    SetUICulture(DS4Windows.Global.UseLang);
-                    DS4Windows.AppThemeChoice themeChoice = DS4Windows.Global.UseCurrentTheme;
+                    // Use invariant culture for English UI and existing number formatting
+                    SetUICulture(string.Empty);
                     ChangeTheme(DS4Windows.Global.UseCurrentTheme, false);
+                }
+                else
+                {
+                    ChangeTheme(DS4Windows.AppThemeChoice.Default, false);
                 }
 
                 CreateBaseThread();
@@ -698,25 +729,21 @@ namespace DS4WinWPF
         public void ChangeTheme(DS4Windows.AppThemeChoice themeChoice,
             bool fireChanged = true)
         {
-            if (themeChoice == DS4Windows.AppThemeChoice.Default)
-            {
-                Application.Current.Resources.MergedDictionaries.Clear();
+            DS4Windows.AppThemeChoice resolvedTheme = themeChoice == DS4Windows.AppThemeChoice.Default
+                ? (DS4Windows.Util.SystemAppsUsingDarkTheme() ? DS4Windows.AppThemeChoice.Dark : DS4Windows.AppThemeChoice.Light)
+                : themeChoice;
 
-                // Attempt to switch theme based on currently selected Windows apps theme mode
-                DS4Windows.AppThemeChoice implicitTheme = DS4Windows.Util.SystemAppsUsingDarkTheme() ?
-                    DS4Windows.AppThemeChoice.Dark : DS4Windows.AppThemeChoice.Light;
-                themeLocs.TryGetValue(implicitTheme, out string loc);
-                Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary() { Source = new Uri(loc, uriKind: UriKind.Relative) });
-
-                if (fireChanged)
-                {
-                    ThemeChanged?.Invoke(this, EventArgs.Empty);
-                }
-            }
-            else if (themeLocs.TryGetValue(themeChoice, out string loc))
+            if (themeLocs.TryGetValue(resolvedTheme, out string loc))
             {
-                Application.Current.Resources.MergedDictionaries.Clear();
-                Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary() { Source = new Uri(loc, uriKind: UriKind.Relative) });
+                string fluentUri = resolvedTheme == DS4Windows.AppThemeChoice.Dark
+                    ? "pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.Dark.xaml"
+                    : "pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.Light.xaml";
+
+                var merged = Application.Current.Resources.MergedDictionaries;
+                merged.Clear();
+                merged.Add(new ResourceDictionary() { Source = new Uri(fluentUri, UriKind.Absolute) });
+                merged.Add(new ResourceDictionary() { Source = new Uri(loc, UriKind.Relative) });
+                merged.Add(new ResourceDictionary() { Source = new Uri("DS4Forms/Themes/Controls.xaml", UriKind.Relative) });
 
                 if (fireChanged)
                 {

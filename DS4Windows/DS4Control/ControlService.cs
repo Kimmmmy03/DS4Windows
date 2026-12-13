@@ -111,6 +111,12 @@ namespace DS4Windows
 
         private DS4State[] oscState = new DS4State[MAX_DS4_CONTROLLER_COUNT];
         public HandleOscPacket oscCallback;
+        private ForzaTriggerListener forzaTriggerListener;
+        private ForzaGameWatcher forzaGameWatcher;
+        private readonly object forzaLock = new();
+        private bool forzaGameRunning;
+        private bool forzaListenerStopping;
+        public event Action<string, string> ForzaStatusMessage;
 
         public UDPListener oscListener;
         public UDPSender oscSender;
@@ -894,6 +900,116 @@ namespace DS4Windows
             }
         }
 
+        public void ChangeForzaTriggerStatus(bool state)
+        {
+            ForzaGameWatcher stoppedWatcher = null;
+            lock (forzaLock)
+            {
+                if (state)
+                {
+                    if (forzaGameWatcher != null) return;
+                    var watcher = new ForzaGameWatcher();
+                    watcher.Started += () => ChangeForzaGameStatus(watcher, true);
+                    watcher.Stopped += () => ChangeForzaGameStatus(watcher, false);
+                    forzaGameWatcher = watcher;
+                }
+                else
+                {
+                    stoppedWatcher = forzaGameWatcher;
+                    forzaGameWatcher = null;
+                    forzaGameRunning = false;
+                }
+            }
+            if (!state)
+            {
+                stoppedWatcher?.Dispose();
+                StopForzaListener();
+            }
+        }
+
+        private void ChangeForzaGameStatus(ForzaGameWatcher watcher, bool state)
+        {
+            lock (forzaLock)
+            {
+                if (forzaGameWatcher != watcher) return;
+                forzaGameRunning = state;
+                if (state) StartForzaListener();
+            }
+            if (!state) StopForzaListener();
+        }
+
+        private void StartForzaListener()
+        {
+            if (forzaTriggerListener != null || forzaListenerStopping || !forzaGameRunning) return;
+            int port = Global.getForzaTriggerPortNum();
+            ForzaGameWatcher watcher = forzaGameWatcher;
+            try
+            {
+                forzaTriggerListener = new ForzaTriggerListener(port,
+                    (l2, r2) =>
+                    {
+                        foreach (DS4Device device in DS4Controllers)
+                        {
+                            if (device is InputDevices.DualSenseDevice dualSense && !dualSense.isDisconnectingStatus())
+                                dualSense.SetLiveTriggerEffects(l2, r2);
+                        }
+                    },
+                    () =>
+                    {
+                        foreach (DS4Device device in DS4Controllers)
+                        {
+                            if (device is InputDevices.DualSenseDevice dualSense && !dualSense.isDisconnectingStatus())
+                                dualSense.ClearLiveTriggerEffects();
+                        }
+                    },
+                    () =>
+                    {
+                        lock (forzaLock)
+                        {
+                            if (forzaGameWatcher != watcher || !forzaGameRunning) return;
+                        }
+                        ShowForzaStatus(DS4WinWPF.Translations.Strings.ForzaActiveTitle,
+                            DS4WinWPF.Translations.Strings.ForzaActiveText);
+                    });
+                AppLogger.LogToGui("Forza trigger listener started at port: " + port, false);
+                ShowForzaStatus(DS4WinWPF.Translations.Strings.ForzaDetectedTitle,
+                    string.Format(DS4WinWPF.Translations.Strings.ForzaWaitingText, port));
+            }
+            catch (System.Net.Sockets.SocketException ex)
+            {
+                AppLogger.LogToGui("Could not open Forza trigger port " + port + ": " + ex.Message, true);
+            }
+        }
+
+        private void StopForzaListener()
+        {
+            ForzaTriggerListener listener;
+            lock (forzaLock)
+            {
+                listener = forzaTriggerListener;
+                if (listener == null) return;
+                forzaTriggerListener = null;
+                forzaListenerStopping = true;
+            }
+            // The receive task can take forzaLock when it reports its first packet.
+            try { listener.Dispose(); }
+            finally
+            {
+                lock (forzaLock)
+                {
+                    forzaListenerStopping = false;
+                    if (forzaGameWatcher != null && forzaGameRunning) StartForzaListener();
+                }
+            }
+            AppLogger.LogToGui("Forza trigger listener stopped", false);
+        }
+
+        private void ShowForzaStatus(string title, string text)
+        {
+            if (DS4Controllers.Any(device => device is InputDevices.DualSenseDevice && !device.isDisconnectingStatus()))
+                ForzaStatusMessage?.Invoke(title, text);
+        }
+
         public void ChangeOSCSenderStatus(bool state)
         {
             if (state)
@@ -1598,6 +1714,11 @@ namespace DS4Windows
                     ChangeOSCListenerStatus(true);
                 }
 
+                if (isUsingForzaTriggers())
+                {
+                    ChangeForzaTriggerStatus(true);
+                }
+
                 if (isUsingOSCSender() && oscSender == null)
                 {
                     ChangeOSCSenderStatus(true);
@@ -1798,6 +1919,7 @@ namespace DS4Windows
             if (running)
             {
                 running = false;
+                ChangeForzaTriggerStatus(false);
                 runHotPlug = false;
                 inServiceTask = true;
                 PreServiceStop?.Invoke(this, EventArgs.Empty);
@@ -2655,13 +2777,13 @@ namespace DS4Windows
                         {
                             string prolog = string.Format(DS4WinWPF.Properties.Resources.UsingProfile, (ind + 1).ToString(), ProfilePath[ind], $"{device.Battery}");
                             LogDebug(prolog);
-                            AppLogger.LogToTray(prolog);
+                            if (!Global.ShowConnectPopup) AppLogger.LogToTray(prolog);
                         }
                         else
                         {
                             string prolog = string.Format(DS4WinWPF.Properties.Resources.NotUsingProfile, (ind + 1).ToString(), $"{device.Battery}");
                             LogDebug(prolog);
-                            AppLogger.LogToTray(prolog);
+                            if (!Global.ShowConnectPopup) AppLogger.LogToTray(prolog);
                         }
                     }
 

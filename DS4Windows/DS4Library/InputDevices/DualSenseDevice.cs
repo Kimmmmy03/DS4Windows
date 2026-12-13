@@ -158,7 +158,6 @@ namespace DS4Windows.InputDevices
         protected new const int BT_OUTPUT_REPORT_LENGTH = 78;
         private new const int BT_INPUT_REPORT_LENGTH = 78;
         protected const int TOUCHPAD_DATA_OFFSET = 33;
-        private new const int BATTERY_MAX = 8;
 
         public new const byte SERIAL_FEATURE_ID = 9;
         public override byte SerialReportID { get => SERIAL_FEATURE_ID; }
@@ -198,6 +197,9 @@ namespace DS4Windows.InputDevices
 
         private TriggerEffectData l2EffectData;
         private TriggerEffectData r2EffectData;
+        private TriggerEffectData liveL2EffectData;
+        private TriggerEffectData liveR2EffectData;
+        private bool liveTriggerEffects;
 
         private byte muteLEDByte = 0x00;
         private uint hwVersion;
@@ -374,6 +376,17 @@ namespace DS4Windows.InputDevices
             return result;
         }
 
+        public static int DecodeDualSenseBattery(byte status, int lastKnown)
+        {
+            int state = status >> 4;
+            return state switch
+            {
+                0 or 1 => BatteryPercent(status & 0x0F),
+                2 => 100,
+                _ => lastKnown,
+            };
+        }
+
         public override bool DisconnectBT(bool callRemoval = false)
         {
             return base.DisconnectBT(callRemoval);
@@ -514,10 +527,8 @@ namespace DS4Windows.InputDevices
                 bool syncWriteReport = conType != ConnectionType.BT;
                 //bool forceWrite = false;
 
-                int maxBatteryValue = 0;
                 int tempBattery = 0;
                 bool tempCharging = charging;
-                bool tempFull = false;
                 uint tempStamp = 0;
                 double elapsedDeltaTime = 0.0;
                 uint tempDelta = 0;
@@ -635,7 +646,7 @@ namespace DS4Windows.InputDevices
                             {
                                 int winError = Marshal.GetLastWin32Error();
                                 Console.WriteLine($"{Mac} {DateTime.UtcNow.ToString("o")} > disconnect due to read failure: {winError.ToString("x8")}");
-                                //Log.LogToGui(Mac.ToString() + " disconnected due to read failure: " + winError, true);
+                                AppLogger.LogToGui(Mac.ToString() + " disconnected due to read failure: " + winError, true);
                             }
 
                             exitInputThread = true;
@@ -734,20 +745,7 @@ namespace DS4Windows.InputDevices
                             ChargingChanged?.Invoke(this, EventArgs.Empty);
                         }
 
-                        tempByte = inputReport[53 + reportOffset];
-                        tempFull = (tempByte & 0x20) != 0; // Check for Full status
-                        maxBatteryValue = BATTERY_MAX;
-                        if (tempFull)
-                        {
-                            // Full Charge flag found
-                            tempBattery = 100;
-                        }
-                        else
-                        {
-                            // Partial charge
-                            tempBattery = (tempByte & 0x0F) * 100 / maxBatteryValue;
-                            tempBattery = Math.Min(tempBattery, 100);
-                        }
+                        tempBattery = DecodeDualSenseBattery(inputReport[53 + reportOffset], battery);
 
                         if (tempBattery != battery)
                         {
@@ -1040,6 +1038,8 @@ namespace DS4Windows.InputDevices
         private unsafe void PrepareOutReport()
         {
             MergeStates();
+            TriggerEffectData activeL2EffectData = liveTriggerEffects ? liveL2EffectData : l2EffectData;
+            TriggerEffectData activeR2EffectData = liveTriggerEffects ? liveR2EffectData : r2EffectData;
 
             bool change = false;
             bool rumbleSet = currentHap.IsRumbleSet();
@@ -1093,31 +1093,31 @@ namespace DS4Windows.InputDevices
 
                 /* TRIGGER MOTORS  */
                 // R2 Effects
-                outputReport[11] = r2EffectData.triggerMotorMode; // right trigger motor mode (0 = no resistance, 1 = continuous resistance, 2 = section resistance, 0x20 and 0x04 enable additional effects together with 1 and 2 (configuration yet unknown), 252 = likely a calibration program* / PS Remote Play defaults this to 5; bit 4 only disables the motor?)
-                outputReport[12] = r2EffectData.triggerStartResistance; // right trigger start of resistance section 0-255 (0 = released state; 0xb0 roughly matches trigger value 0xff); in mode 26 this field has something to do with motor re-extension after a press-release-cycle (0 = no re-extension)
-                outputReport[13] = r2EffectData.triggerEffectForce; // right trigger
+                outputReport[11] = activeR2EffectData.triggerMotorMode; // right trigger motor mode (0 = no resistance, 1 = continuous resistance, 2 = section resistance, 0x20 and 0x04 enable additional effects together with 1 and 2 (configuration yet unknown), 252 = likely a calibration program* / PS Remote Play defaults this to 5; bit 4 only disables the motor?)
+                outputReport[12] = activeR2EffectData.triggerStartResistance; // right trigger start of resistance section 0-255 (0 = released state; 0xb0 roughly matches trigger value 0xff); in mode 26 this field has something to do with motor re-extension after a press-release-cycle (0 = no re-extension)
+                outputReport[13] = activeR2EffectData.triggerEffectForce; // right trigger
                                          // (mode1) amount of force exerted; 0-255
                                          // (mode2) end of resistance section (>= begin of resistance section is enforced); 0xff makes it behave like mode1
                                          // (supplemental mode 4+20) flag(s?) 0x02 = do not pause effect when fully pressed
-                outputReport[14] = r2EffectData.triggerRangeForce; // right trigger force exerted in range (mode2), 0-255
-                outputReport[15] = r2EffectData.triggerNearReleaseStrength; // strength of effect near release state (requires supplement modes 4 and 20)
-                outputReport[16] = r2EffectData.triggerNearMiddleStrength; // strength of effect near middle (requires supplement modes 4 and 20)
-                outputReport[17] = r2EffectData.triggerPressedStrength; // strength of effect at pressed state (requires supplement modes 4 and 20)
-                outputReport[20] = r2EffectData.triggerActuationFrequency; // effect actuation frequency in Hz (requires supplement modes 4 and 20)
+                outputReport[14] = activeR2EffectData.triggerRangeForce; // right trigger force exerted in range (mode2), 0-255
+                outputReport[15] = activeR2EffectData.triggerNearReleaseStrength; // strength of effect near release state (requires supplement modes 4 and 20)
+                outputReport[16] = activeR2EffectData.triggerNearMiddleStrength; // strength of effect near middle (requires supplement modes 4 and 20)
+                outputReport[17] = activeR2EffectData.triggerPressedStrength; // strength of effect at pressed state (requires supplement modes 4 and 20)
+                outputReport[20] = activeR2EffectData.triggerActuationFrequency; // effect actuation frequency in Hz (requires supplement modes 4 and 20)
 
 
                 // L2 Effects
-                outputReport[22] = l2EffectData.triggerMotorMode; // left trigger motor mode (0 = no resistance, 1 = continuous resistance, 2 = section resistance, 0x20 and 0x04 enable additional effects together with 1 and 2 (configuration yet unknown), 252 = likely a calibration program* / PS Remote Play defaults this to 5; bit 4 only disables the motor?)
-                outputReport[23] = l2EffectData.triggerStartResistance; // left trigger start of resistance section 0-255 (0 = released state; 0xb0 roughly matches trigger value 0xff); in mode 26 this field has something to do with motor re-extension after a press-release-cycle (0 = no re-extension)
-                outputReport[24] = l2EffectData.triggerEffectForce; // left trigger
+                outputReport[22] = activeL2EffectData.triggerMotorMode; // left trigger motor mode (0 = no resistance, 1 = continuous resistance, 2 = section resistance, 0x20 and 0x04 enable additional effects together with 1 and 2 (configuration yet unknown), 252 = likely a calibration program* / PS Remote Play defaults this to 5; bit 4 only disables the motor?)
+                outputReport[23] = activeL2EffectData.triggerStartResistance; // left trigger start of resistance section 0-255 (0 = released state; 0xb0 roughly matches trigger value 0xff); in mode 26 this field has something to do with motor re-extension after a press-release-cycle (0 = no re-extension)
+                outputReport[24] = activeL2EffectData.triggerEffectForce; // left trigger
                                          // (mode1) amount of force exerted; 0-255
                                          // (mode2) end of resistance section (>= begin of resistance section is enforced); 0xff makes it behave like mode1
                                          // (supplemental mode 4+20) flag(s?) 0x02 = do not pause effect when fully pressed
-                outputReport[25] = l2EffectData.triggerRangeForce; // left trigger: (mode2) amount of force exerted within range; 0-255
-                outputReport[26] = l2EffectData.triggerNearReleaseStrength; // strength of effect near release state (requires supplement modes 4 and 20)
-                outputReport[27] = l2EffectData.triggerNearMiddleStrength; // strength of effect near middle (requires supplement modes 4 and 20)
-                outputReport[28] = l2EffectData.triggerPressedStrength; // strength of effect at pressed state (requires supplement modes 4 and 20)
-                outputReport[31] = l2EffectData.triggerActuationFrequency; // effect actuation frequency in Hz (requires supplement modes 4 and 20)
+                outputReport[25] = activeL2EffectData.triggerRangeForce; // left trigger: (mode2) amount of force exerted within range; 0-255
+                outputReport[26] = activeL2EffectData.triggerNearReleaseStrength; // strength of effect near release state (requires supplement modes 4 and 20)
+                outputReport[27] = activeL2EffectData.triggerNearMiddleStrength; // strength of effect near middle (requires supplement modes 4 and 20)
+                outputReport[28] = activeL2EffectData.triggerPressedStrength; // strength of effect at pressed state (requires supplement modes 4 and 20)
+                outputReport[31] = activeL2EffectData.triggerActuationFrequency; // effect actuation frequency in Hz (requires supplement modes 4 and 20)
 
                 // (lower nibble: main motor; upper nibble trigger effects) 0x00 to 0x07 - reduce overall power of the respective motors/effects by 12.5% per increment (this does not affect the regular trigger motor settings, just the automatically repeating trigger effects)
                 outputReport[37] = hapticPowerLevel;
@@ -1230,31 +1230,31 @@ namespace DS4Windows.InputDevices
 
                 /* TRIGGER MOTORS  */
                 // R2 Effects
-                outputReport[12] = r2EffectData.triggerMotorMode; // right trigger motor mode (0 = no resistance, 1 = continuous resistance, 2 = section resistance, 0x20 and 0x04 enable additional effects together with 1 and 2 (configuration yet unknown), 252 = likely a calibration program* / PS Remote Play defaults this to 5; bit 4 only disables the motor?)
-                outputReport[13] = r2EffectData.triggerStartResistance; // right trigger start of resistance section 0-255 (0 = released state; 0xb0 roughly matches trigger value 0xff); in mode 26 this field has something to do with motor re-extension after a press-release-cycle (0 = no re-extension)
-                outputReport[14] = r2EffectData.triggerEffectForce; // right trigger
+                outputReport[12] = activeR2EffectData.triggerMotorMode; // right trigger motor mode (0 = no resistance, 1 = continuous resistance, 2 = section resistance, 0x20 and 0x04 enable additional effects together with 1 and 2 (configuration yet unknown), 252 = likely a calibration program* / PS Remote Play defaults this to 5; bit 4 only disables the motor?)
+                outputReport[13] = activeR2EffectData.triggerStartResistance; // right trigger start of resistance section 0-255 (0 = released state; 0xb0 roughly matches trigger value 0xff); in mode 26 this field has something to do with motor re-extension after a press-release-cycle (0 = no re-extension)
+                outputReport[14] = activeR2EffectData.triggerEffectForce; // right trigger
                                                                     // (mode1) amount of force exerted; 0-255
                                                                     // (mode2) end of resistance section (>= begin of resistance section is enforced); 0xff makes it behave like mode1
                                                                     // (supplemental mode 4+20) flag(s?) 0x02 = do not pause effect when fully pressed
-                outputReport[15] = r2EffectData.triggerRangeForce; // right trigger force exerted in range (mode2), 0-255
-                outputReport[16] = r2EffectData.triggerNearReleaseStrength; // strength of effect near release state (requires supplement modes 4 and 20)
-                outputReport[17] = r2EffectData.triggerNearMiddleStrength; // strength of effect near middle (requires supplement modes 4 and 20)
-                outputReport[18] = r2EffectData.triggerPressedStrength; // strength of effect at pressed state (requires supplement modes 4 and 20)
-                outputReport[21] = r2EffectData.triggerActuationFrequency; // effect actuation frequency in Hz (requires supplement modes 4 and 20)
+                outputReport[15] = activeR2EffectData.triggerRangeForce; // right trigger force exerted in range (mode2), 0-255
+                outputReport[16] = activeR2EffectData.triggerNearReleaseStrength; // strength of effect near release state (requires supplement modes 4 and 20)
+                outputReport[17] = activeR2EffectData.triggerNearMiddleStrength; // strength of effect near middle (requires supplement modes 4 and 20)
+                outputReport[18] = activeR2EffectData.triggerPressedStrength; // strength of effect at pressed state (requires supplement modes 4 and 20)
+                outputReport[21] = activeR2EffectData.triggerActuationFrequency; // effect actuation frequency in Hz (requires supplement modes 4 and 20)
 
 
                 // L2 Effects
-                outputReport[23] = l2EffectData.triggerMotorMode; // left trigger motor mode (0 = no resistance, 1 = continuous resistance, 2 = section resistance, 0x20 and 0x04 enable additional effects together with 1 and 2 (configuration yet unknown), 252 = likely a calibration program* / PS Remote Play defaults this to 5; bit 4 only disables the motor?)
-                outputReport[24] = l2EffectData.triggerStartResistance; // left trigger start of resistance section 0-255 (0 = released state; 0xb0 roughly matches trigger value 0xff); in mode 26 this field has something to do with motor re-extension after a press-release-cycle (0 = no re-extension)
-                outputReport[25] = l2EffectData.triggerEffectForce; // left trigger
+                outputReport[23] = activeL2EffectData.triggerMotorMode; // left trigger motor mode (0 = no resistance, 1 = continuous resistance, 2 = section resistance, 0x20 and 0x04 enable additional effects together with 1 and 2 (configuration yet unknown), 252 = likely a calibration program* / PS Remote Play defaults this to 5; bit 4 only disables the motor?)
+                outputReport[24] = activeL2EffectData.triggerStartResistance; // left trigger start of resistance section 0-255 (0 = released state; 0xb0 roughly matches trigger value 0xff); in mode 26 this field has something to do with motor re-extension after a press-release-cycle (0 = no re-extension)
+                outputReport[25] = activeL2EffectData.triggerEffectForce; // left trigger
                                                                     // (mode1) amount of force exerted; 0-255
                                                                     // (mode2) end of resistance section (>= begin of resistance section is enforced); 0xff makes it behave like mode1
                                                                     // (supplemental mode 4+20) flag(s?) 0x02 = do not pause effect when fully pressed
-                outputReport[26] = l2EffectData.triggerRangeForce; // left trigger: (mode2) amount of force exerted within range; 0-255
-                outputReport[27] = l2EffectData.triggerNearReleaseStrength; // strength of effect near release state (requires supplement modes 4 and 20)
-                outputReport[28] = l2EffectData.triggerNearMiddleStrength; // strength of effect near middle (requires supplement modes 4 and 20)
-                outputReport[29] = l2EffectData.triggerPressedStrength; // strength of effect at pressed state (requires supplement modes 4 and 20)
-                outputReport[32] = l2EffectData.triggerActuationFrequency; // effect actuation frequency in Hz (requires supplement modes 4 and 20)
+                outputReport[26] = activeL2EffectData.triggerRangeForce; // left trigger: (mode2) amount of force exerted within range; 0-255
+                outputReport[27] = activeL2EffectData.triggerNearReleaseStrength; // strength of effect near release state (requires supplement modes 4 and 20)
+                outputReport[28] = activeL2EffectData.triggerNearMiddleStrength; // strength of effect near middle (requires supplement modes 4 and 20)
+                outputReport[29] = activeL2EffectData.triggerPressedStrength; // strength of effect at pressed state (requires supplement modes 4 and 20)
+                outputReport[32] = activeL2EffectData.triggerActuationFrequency; // effect actuation frequency in Hz (requires supplement modes 4 and 20)
 
                 // (lower nibble: main motor; upper nibble trigger effects) 0x00 to 0x07 - reduce overall power of the respective motors/effects by 12.5% per increment (this does not affect the regular trigger motor settings, just the automatically repeating trigger effects)
                 outputReport[38] = hapticPowerLevel;
@@ -1447,6 +1447,42 @@ namespace DS4Windows.InputDevices
                     activePlayerLEDMask = DeviceBatteryLinearMask(battery);
                 }
             }
+        }
+
+        public void SetLiveTriggerEffects(LiveTriggerEffect l2, LiveTriggerEffect r2)
+        {
+            queueEvent(() =>
+            {
+                liveL2EffectData = new TriggerEffectData
+                {
+                    triggerMotorMode = l2.Mode,
+                    triggerStartResistance = l2.P1,
+                    triggerEffectForce = l2.P2,
+                    triggerRangeForce = l2.P3
+                };
+                liveR2EffectData = new TriggerEffectData
+                {
+                    triggerMotorMode = r2.Mode,
+                    triggerStartResistance = r2.P1,
+                    triggerEffectForce = r2.P2,
+                    triggerRangeForce = r2.P3
+                };
+                liveTriggerEffects = true;
+                outputDirty = true;
+                currentHap.dirty = true;
+                PrepareOutReport();
+            });
+        }
+
+        public void ClearLiveTriggerEffects()
+        {
+            queueEvent(() =>
+            {
+                liveTriggerEffects = false;
+                outputDirty = true;
+                currentHap.dirty = true;
+                PrepareOutReport();
+            });
         }
 
         public override void PrepareTriggerEffect(TriggerId trigger, TriggerEffects effect, TriggerEffectSettings effectSettings)

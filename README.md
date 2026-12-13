@@ -7,11 +7,34 @@ DualShock 4 experience on your PC. By emulating an Xbox 360 controller, many
 more games are accessible. Other input controllers are also supported including the
 DualSense, Switch Pro, and JoyCon controllers (**first party hardware only**).
 
+![Controllers page, dark theme](doc/images/controllers-dark.png)
+
+| Light theme | Profiles |
+|---|---|
+| ![Controllers page, light theme](doc/images/controllers-light.png) | ![Profiles page](doc/images/profiles-dark.png) |
+
+*Screenshots show sample controllers.*
+
 This project is a fork of the work of Jays2Kings and Ryochan7. It adds various new features like switch 
 [debouncing](https://www.ganssle.com/debouncing.pdf), a tool that helps to fix stick drift and pitch and roll simulation
 for DS3 based on accelerometer value (which is a work of [sunnyqeen](https://github.com/sunnyqeen)).
 
 ## About this fork
+
+This copy is maintained at https://github.com/Kimmmmy03/DS4Windows and is based on https://github.com/schmaldeo/DS4Windows.
+
+What version 4.0.0 changes:
+
+- New interface with light and dark themes. The profile editor, settings and smaller windows still have their old layout and are being redone.
+- Runs on .NET 10.
+- Adaptive triggers on a DualSense in Forza Horizon 6, using the game's own Data Out feature ([how to set it up](doc/dev/forza_triggers.md)). Not yet confirmed in the game.
+- Correct battery percentage for DualShock 4 and DualSense: 80% no longer shows as 100%.
+- Switching profiles by swiping the touchpad no longer clicks or moves the cursor.
+- Starts in the tray, starts with Windows by default (can be turned off in Settings), and shows a small popup when a controller connects.
+- Driver installers are checked before they are started.
+- English only.
+
+The text below is by schmaldeo.
 
 I've made this fork because some of the buttons on my controller started bouncing. Normally I would just add a
 feature that would fix my problem, make a pull request to the original repo and forget about the project. 
@@ -29,20 +52,18 @@ available in this source code from the COPYING file.
 
 ## Downloads
 
-- **[Main builds of DS4Windows](https://ds4-windows.com)**
+- **[Main builds of DS4Windows](https://github.com/Kimmmmy03/DS4Windows/releases)**
 
 ## Install
 
-You can install DS4Windows by downloading it from [Official Website](https://ds4-windows.com) and place it to your preferred place.
-
-Alternatively, you can download [`ds4w.bat`](https://github.com/ds4windowsapp/DS4Windows/blob/main/ds4w.bat) file and execute it. It will open a window that downloads and places the program in `%LOCALAPPDATA%\DS4Windows` and creates a desktop shortcut to the executable.
+You can install DS4Windows by downloading it from the [releases page](https://github.com/Kimmmmy03/DS4Windows/releases) and place it to your preferred place.
 
 ## Requirements
 
 - Windows 10 or newer (Thanks Microsoft)
-- Microsoft .NET 8.0 Desktop Runtime. [x64](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.0-windows-x64-installer) or [x86](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.0-windows-x86-installer)
+- Microsoft [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 - Visual C++ 2015-2022 Redistributable. [x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) or [x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)
-- [ViGEmBus](https://vigembusdriver.com/) driver (DS4Windows will install it for you)
+- [ViGEmBus](https://github.com/nefarius/ViGEmBus) driver (DS4Windows will install it for you)
 - **Sony** DualShock 4 or other supported controller
 - Connection method:
   - Micro USB cable

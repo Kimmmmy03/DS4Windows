@@ -139,6 +139,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         public bool DisconnectBTStop { get => DS4Windows.Global.DCBTatStop; set => DS4Windows.Global.DCBTatStop = value; }
         public bool FlashHighLatency { get => DS4Windows.Global.FlashWhenLate; set => DS4Windows.Global.FlashWhenLate = value; }
         public int FlashHighLatencyAt { get => DS4Windows.Global.FlashWhenLateAt; set => DS4Windows.Global.FlashWhenLateAt = value; }
+        public bool ShowConnectPopup { get => DS4Windows.Global.ShowConnectPopup; set => DS4Windows.Global.ShowConnectPopup = value; }
         public bool StartMinimize { get => DS4Windows.Global.StartMinimized; set => DS4Windows.Global.StartMinimized = value; }
         public bool MinimizeToTaskbar { get => DS4Windows.Global.MinToTaskbar; set => DS4Windows.Global.MinToTaskbar = value; }
         public bool CloseMinimizes { get => DS4Windows.Global.CloseMini; set => DS4Windows.Global.CloseMini = value; }
@@ -246,6 +247,19 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         public event EventHandler UseOSCServerChanged;
         public int OscPort { get => DS4Windows.Global.getOSCServerPortNum(); set => DS4Windows.Global.setOSCServerPort(value); }
         
+        public bool UseForzaTriggers
+        {
+            get => DS4Windows.Global.isUsingForzaTriggers();
+            set
+            {
+                if (DS4Windows.Global.isUsingForzaTriggers() == value) return;
+                DS4Windows.Global.setUsingForzaTriggers(value);
+                UseForzaTriggersChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        public event EventHandler UseForzaTriggersChanged;
+        public int ForzaTriggerPort { get => DS4Windows.Global.getForzaTriggerPortNum(); set => DS4Windows.Global.setForzaTriggerPort(value); }
+
         public bool InterpretingOscMonitoring { get => DS4Windows.Global.isInterpretingOscMonitoring(); set => DS4Windows.Global.setInterpretingOscMonitoring(value); }
 
         public bool UseOSCSender

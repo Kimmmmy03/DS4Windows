@@ -24,6 +24,12 @@ using System.Threading.Tasks;
 
 namespace DS4Windows.InputDevices
 {
+    public readonly record struct LiveTriggerEffect(byte Mode, byte P1, byte P2, byte P3)
+    {
+        public static LiveTriggerEffect Resistance(byte position, byte strength) => new(0x01, position, strength, 0);
+        public static LiveTriggerEffect Vibration(byte frequency, byte amplitude, byte position) => new(0x06, frequency, amplitude, position);
+    }
+
     public enum TriggerEffects : ushort
     {
         None,

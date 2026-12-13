@@ -51,8 +51,8 @@ namespace DS4WinWPF.DS4Forms
     [System.Security.SuppressUnmanagedCodeSecurity]
     public partial class MainWindow : Window
     {
-        private const int DEFAULT_PROFILE_EDITOR_WIDTH = 1000;
-        private const int DEFAULT_PROFILE_EDITOR_HEIGHT = 650;
+        private const int DEFAULT_PROFILE_EDITOR_WIDTH = 1260;
+        private const int DEFAULT_PROFILE_EDITOR_HEIGHT = 720;
 
         private const int POWER_RESUME = 7;
         private const int POWER_SUSPEND = 4;
@@ -91,6 +91,7 @@ namespace DS4WinWPF.DS4Forms
         public MainWindow(ArgumentParser parser)
         {
             InitializeComponent();
+            versionTxt.Text = $"v{Global.exeversion}";
 
             mainWinVM = new MainWindowsViewModel();
             DataContext = mainWinVM;
@@ -149,6 +150,8 @@ namespace DS4WinWPF.DS4Forms
             }
 
             startMinimized = Global.StartMinimized || parser.Mini;
+            if (startMinimized && !Global.MinToTaskbar)
+                WindowState = WindowState.Minimized;
 
             bool isElevated = Global.IsAdministrator();
             if (isElevated)
@@ -156,7 +159,7 @@ namespace DS4WinWPF.DS4Forms
                 uacImg.Visibility = Visibility.Collapsed;
             }
 
-            noContLb.Content = string.Format(Strings.NoControllersConnected,
+            noContTitleTxt.Text = string.Format(Strings.NoControllersConnected,
                 ControlService.CURRENT_DS4_CONTROLLER_LIMIT);
 
             autoProfileHolder = autoProfControl.AutoProfileHolder;
@@ -218,15 +221,12 @@ namespace DS4WinWPF.DS4Forms
                         {
                             DisplayUpdaterWindow(version.ToString());
                         }
+                        Global.LastChecked = DateTime.Now;
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        Dispatcher.Invoke(() => MessageBox.Show(Strings.FailedToRetrieveLatestVersion, "DS4Windows Updater"));
-                        // bubble the exception up to allow to see what's wrong in the log
-                        throw;
+                        AppLogger.LogToGui(Strings.FailedToRetrieveLatestVersion + ": " + ex.GetBaseException().Message, false);
                     }
-
-                    Global.LastChecked = DateTime.Now;
                 }
 
                 // Check if main window closing was requested from app update.
@@ -252,110 +252,7 @@ namespace DS4WinWPF.DS4Forms
 
             if (result == MessageBoxResult.Yes)
             {
-                bool launch = true;
-                launch = mainWinVM.RunUpdaterCheck(launch, out string newUpdaterVersion);
-
-                if (launch)
-                {
-                    launch = mainWinVM.LauchDS4Updater();
-                }
-
-                if (launch)
-                {
-                    // Set that the window is getting ready to close for other components
-                    contextclose = true;
-                    Dispatcher.BeginInvoke(Close);
-                }
-                else
-                {
-                    Dispatcher.Invoke(() =>
-                    {
-                        MessageBox.Show(Properties.Resources.PleaseDownloadUpdater);
-                        if (!string.IsNullOrEmpty(newUpdaterVersion))
-                        {
-                            Util.StartProcessHelper(
-                                $"https://github.com/schmaldeo/DS4Updater/releases/tag/v{newUpdaterVersion}/{mainWinVM.updaterExe}");
-                        }
-                    });
-                }
-            }
-        }
-
-        private void Check_Version(bool showstatus = false)
-        {
-            string version = Global.exeversion;
-            string newversion = string.Empty;
-            string versionFilePath = Path.Combine(Global.appdatapath, "version.txt");
-            ulong lastVersionNum = Global.LastVersionCheckedNum;
-            //ulong lastVersion = Global.CompileVersionNumberFromString("2.1.1");
-
-            bool versionFileExists = File.Exists(versionFilePath);
-            if (versionFileExists)
-            {
-                newversion = File.ReadAllText(versionFilePath).Trim();
-                //newversion = "2.1.3";
-            }
-
-            ulong newversionNum = !string.IsNullOrEmpty(newversion) ?
-                Global.CompileVersionNumberFromString(newversion) : 0;
-
-            if (!string.IsNullOrWhiteSpace(newversion) && version.CompareTo(newversion) != 0 &&
-                lastVersionNum < newversionNum)
-            {
-                MessageBoxResult result = MessageBoxResult.No;
-                Dispatcher.Invoke(() =>
-                {
-                    UpdaterWindow updaterWin = new UpdaterWindow(newversion);
-                    updaterWin.ShowDialog();
-                    result = updaterWin.Result;
-                });
-
-                if (result == MessageBoxResult.Yes)
-                {
-                    bool launch = true;
-                    launch = mainWinVM.RunUpdaterCheck(launch, out string newUpdaterVersion);
-
-                    if (launch)
-                    {
-                        launch = mainWinVM.LauchDS4Updater();
-                    }
-
-                    if (launch)
-                    {
-                        // Set that the window is getting ready to close for other components
-                        contextclose = true;
-                        Dispatcher.BeginInvoke((Action)(() =>
-                        {
-                            Close();
-                        }));
-                    }
-                    else
-                    {
-                        Dispatcher.Invoke(() =>
-                        {
-                            MessageBox.Show(Properties.Resources.PleaseDownloadUpdater);
-                            if (!string.IsNullOrEmpty(newUpdaterVersion))
-                            {
-                                Util.StartProcessHelper($"https://github.com/schmaldeo/DS4Updater/releases/tag/v{newUpdaterVersion}/{mainWinVM.updaterExe}");
-                            }
-                        });
-                    }
-                }
-                else
-                {
-                    if (versionFileExists)
-                        File.Delete(versionFilePath);
-                }
-            }
-            else
-            {
-                if (versionFileExists)
-                    File.Delete(versionFilePath);
-
-                if (showstatus)
-                {
-                    Dispatcher.Invoke(() => MessageBox.Show(Properties.Resources.UpToDate, "DS4Windows Updater"));
-                }
+                Util.StartProcessHelper(Changelog.GITHUB_LATEST_RELEASE_PAGE);
             }
         }
 
@@ -404,6 +301,7 @@ namespace DS4WinWPF.DS4Forms
         {
             App root = Application.Current as App;
             App.rootHub.ServiceStarted += ControlServiceStarted;
+            App.rootHub.ForzaStatusMessage += StatusPopup.ShowMessage;
             App.rootHub.RunningChanged += ControlServiceChanged;
             App.rootHub.PreServiceStop += PrepareForServiceStop;
             //root.rootHubtest.RunningChanged += ControlServiceChanged;
@@ -785,6 +683,17 @@ Suspend support not enabled.", true);
                         item.AddLightContextItems();
                         item.Device.SyncChange += DS4Device_SyncChange;
                         item.RequestColorPicker += Item_RequestColorPicker;
+                        if (Global.ShowConnectPopup)
+                        {
+                            string name = item.Device.DeviceType == DS4Windows.InputDevices.InputDeviceType.DualSense
+                                ? Strings.DualSenseName
+                                : item.Device.DeviceType == DS4Windows.InputDevices.InputDeviceType.DS4
+                                    ? Strings.DualShock4Name : item.Device.DisplayName;
+                            StatusPopup.ShowMessage(string.Format(Strings.ControllerConnectedTitle, name),
+                                string.Format(Strings.ControllerConnectedText,
+                                    item.Device.ConnectionType == ConnectionType.USB ? Strings.PopupUsb : Strings.PopupBluetooth,
+                                    item.Device.Battery, item.SelectedProfile));
+                        }
                         //item.LightContext.Items.Add(new MenuItem() { Header = "Use Profile Color", IsChecked = !item.UseCustomColor });
                         //item.LightContext.Items.Add(new MenuItem() { Header = "Use Custom Color", IsChecked = item.UseCustomColor });
                     }
@@ -1050,10 +959,10 @@ Suspend support not enabled.", true);
 
             if (!Global.firstRun)
             {
-                WindowPlacementHelper.ApplyPlacement(this, startMinimized);
+                WindowPlacementHelper.ApplyPlacement(this, startMinimized, startMinimized && !Global.MinToTaskbar);
             }
 
-            HwndSource source = PresentationSource.FromVisual(this) as HwndSource;
+            HwndSource source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
             HookWindowMessages(source);
             source.AddHook(WndProc);
         }
@@ -1412,6 +1321,12 @@ Suspend support not enabled.", true);
             App.rootHub.ChangeOSCListenerStatus(status);
         }
 
+        private void UseForzaTriggersCk_Click(object sender, RoutedEventArgs e)
+        {
+            bool status = useForzaTriggersCk.IsChecked == true;
+            App.rootHub.ChangeForzaTriggerStatus(status && App.rootHub.running);
+        }
+
         private void UseOscSenderCk_Click(object sender, RoutedEventArgs e)
         {
             bool status = useOscSenderCk.IsChecked == true;
@@ -1737,6 +1652,7 @@ Suspend support not enabled.", true);
             }
 
             WindowState = WindowState.Normal;
+            Activate();
         }
 
         private void ProfilesListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)

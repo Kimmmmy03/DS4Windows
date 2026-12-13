@@ -258,6 +258,22 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         }
         public event EventHandler BatteryStateChanged;
 
+        public int BatteryLevel
+        {
+            get => device.Battery;
+        }
+        public event EventHandler BatteryLevelChanged;
+
+        public string DisplayName
+        {
+            get => device.DisplayName;
+        }
+
+        public string ConnectionText
+        {
+            get => device.ConnectionType == ConnectionType.USB ? Translations.Strings.PopupUsb : Translations.Strings.PopupBluetooth;
+        }
+
         public int SelectedIndex
         {
             get => selectedIndex;
@@ -382,7 +398,11 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             ProfileList collection)
         {
             this.device = device;
-            device.BatteryChanged += (sender, e) => BatteryStateChanged?.Invoke(this, e);
+            device.BatteryChanged += (sender, e) =>
+            {
+                BatteryStateChanged?.Invoke(this, e);
+                BatteryLevelChanged?.Invoke(this, e);
+            };
             device.ChargingChanged += (sender, e) => BatteryStateChanged?.Invoke(this, e);
             device.MacAddressChanged += (sender, e) => IdTextChanged?.Invoke(this, e);
             this.devIndex = devIndex;
@@ -582,6 +602,26 @@ namespace DS4WinWPF.DS4Forms.ViewModels
                     device.DisconnectDongle();
                 }
             }
+        }
+    }
+
+    public class BatteryLevelZoneConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+        {
+            if (value is IConvertible c)
+            {
+                double level = c.ToDouble(culture);
+                if (level <= 20) return "Danger";
+                if (level <= 40) return "Warn";
+            }
+
+            return "Ok";
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+        {
+            throw new NotSupportedException();
         }
     }
 }

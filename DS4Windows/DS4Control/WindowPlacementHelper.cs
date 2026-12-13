@@ -121,6 +121,7 @@ namespace DS4WinWPF.DS4Control
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetWindowPlacement(IntPtr hWnd, out WINDOWPLACEMENT lpwndpl);
 
+        private const int SW_HIDE = 0;
         private const int SW_SHOWNORMAL = 1;
         private const int SW_SHOWMINIMIZED = 2;
 
@@ -128,7 +129,7 @@ namespace DS4WinWPF.DS4Control
 
         private static IntPtr mainWindowHandle = IntPtr.Zero;
 
-        internal static void ApplyPlacement(MainWindow mainWindow, bool startMinimized)
+        internal static void ApplyPlacement(MainWindow mainWindow, bool startMinimized, bool hidden = false)
         {
             if(mainWindowHandle == IntPtr.Zero)
             {
@@ -139,7 +140,7 @@ namespace DS4WinWPF.DS4Control
             {
                 Flags = 0,
                 Length = Marshal.SizeOf(typeof(WINDOWPLACEMENT)),
-                ShowCmd = (startMinimized ? SW_SHOWMINIMIZED : SW_SHOWNORMAL),
+                ShowCmd = hidden ? SW_HIDE : (startMinimized ? SW_SHOWMINIMIZED : SW_SHOWNORMAL),
                 MaxPosition = new POINT(-1, -1),
                 MinPosition = new POINT(-1, -1),
                 NormalPosition = new RECT(Global.FormLocationX, Global.FormLocationY, 

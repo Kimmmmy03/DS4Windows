@@ -17,6 +17,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.Diagnostics;
@@ -99,7 +100,7 @@ namespace DS4WinWPF.DS4Control.DTOXml
         public bool UseExclusiveMode { get; private set; }
 
         [XmlIgnore]
-        public bool StartMinimized { get; private set; }
+        public bool StartMinimized { get; private set; } = true;
         [XmlElement("startMinimized")]
         public string StartMinimizedString
         {
@@ -108,6 +109,26 @@ namespace DS4WinWPF.DS4Control.DTOXml
             {
                 StartMinimized = XmlDataUtilities.StrToBool(value);
             }
+        }
+
+        [XmlIgnore]
+        public bool ShowConnectPopup { get; private set; } = true;
+        [XmlElement("ShowConnectPopup")]
+        [System.ComponentModel.DefaultValue("True")]
+        public string ShowConnectPopupString
+        {
+            get => ShowConnectPopup.ToString();
+            set => ShowConnectPopup = XmlDataUtilities.StrToBool(value);
+        }
+
+        [XmlIgnore]
+        public bool StartupDefaultApplied { get; private set; }
+        [XmlElement("StartupDefaultApplied")]
+        [System.ComponentModel.DefaultValue("False")]
+        public string StartupDefaultAppliedString
+        {
+            get => StartupDefaultApplied.ToString();
+            set => StartupDefaultApplied = XmlDataUtilities.StrToBool(value);
         }
 
         [XmlIgnore]
@@ -239,10 +260,10 @@ namespace DS4WinWPF.DS4Control.DTOXml
         [XmlElement("LastChecked")]
         public string LastCheckString
         {
-            get => LastChecked.ToString("MM/dd/yyyy HH:mm:ss");
+            get => LastChecked.ToString("MM/dd/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
             set
             {
-                if (DateTime.TryParse(value, out DateTime temp))
+                if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime temp))
                 {
                     LastChecked = temp;
                 }
@@ -509,6 +530,32 @@ namespace DS4WinWPF.DS4Control.DTOXml
         {
             get; set;
         } = BackingStore.DEFAULT_OSC_SERV_PORT;
+
+        [XmlIgnore]
+        public bool UseForzaTriggers
+        {
+            get; private set;
+        } = true;
+
+        [XmlElement("UseForzaTriggers")]
+        [System.ComponentModel.DefaultValue("True")]
+        public string UseForzaTriggersString
+        {
+            get => UseForzaTriggers.ToString();
+            set
+            {
+                if (bool.TryParse(value, out bool temp))
+                {
+                    UseForzaTriggers = temp;
+                }
+            }
+        }
+
+        [System.ComponentModel.DefaultValue(BackingStore.DEFAULT_FORZA_TRIGGER_PORT)]
+        public int ForzaTriggerPort
+        {
+            get; set;
+        } = BackingStore.DEFAULT_FORZA_TRIGGER_PORT;
 
         [XmlIgnore]
         public bool UseOSCSender
@@ -828,6 +875,8 @@ namespace DS4WinWPF.DS4Control.DTOXml
         {
             UseExclusiveMode = source.useExclusiveMode;
             StartMinimized = source.startMinimized;
+            ShowConnectPopup = source.showConnectPopup;
+            StartupDefaultApplied = source.startupDefaultApplied;
             MinimizeToTaskbar = source.minToTaskbar;
             ProcessPriority = source.processPriority;
             FormWidth = source.formWidth;
@@ -861,6 +910,8 @@ namespace DS4WinWPF.DS4Control.DTOXml
             AppTheme = source.useCurrentTheme;
             UseOSCServer = source.useOSCServ;
             OSCServerPort = source.oscServPort;
+            UseForzaTriggers = source.useForzaTriggers;
+            ForzaTriggerPort = source.forzaTriggerPort;
             InterpretingOscMonitoring = source.interpretingOscMonitoring;
             UseOSCSender = source.useOSCSend;
             OSCSenderPort = source.oscSendPort;
@@ -925,6 +976,8 @@ namespace DS4WinWPF.DS4Control.DTOXml
         {
             destination.useExclusiveMode = UseExclusiveMode;
             destination.startMinimized = StartMinimized;
+            destination.showConnectPopup = ShowConnectPopup;
+            destination.startupDefaultApplied = StartupDefaultApplied;
             destination.minToTaskbar = MinimizeToTaskbar;
             destination.processPriority = ProcessPriority;
             destination.formWidth = FormWidth;
@@ -958,6 +1011,8 @@ namespace DS4WinWPF.DS4Control.DTOXml
             destination.useCurrentTheme = AppTheme;
             destination.useOSCServ = UseOSCServer;
             destination.oscServPort = OSCServerPort;
+            destination.useForzaTriggers = UseForzaTriggers;
+            destination.forzaTriggerPort = ForzaTriggerPort;
             destination.interpretingOscMonitoring = InterpretingOscMonitoring;
             destination.useOSCSend = UseOSCSender;
             destination.oscSendPort = OSCSenderPort;

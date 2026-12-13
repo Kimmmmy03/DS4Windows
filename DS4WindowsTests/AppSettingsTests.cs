@@ -49,6 +49,7 @@ namespace DS4WindowsTests
   <formHeight>550</formHeight>
   <formLocationX>0</formLocationX>
   <formLocationY>0</formLocationY>
+  <ProcessPriority>0</ProcessPriority>
   <Controller1>Default</Controller1>
   <Controller2>Default</Controller2>
   <Controller3>Default</Controller3>
@@ -60,9 +61,12 @@ namespace DS4WindowsTests
   <LastChecked>12/05/2023 00:24:15</LastChecked>
   <CheckWhen>24</CheckWhen>
   <Notifications>2</Notifications>
+  <ProfileChangedNotification>False</ProfileChangedNotification>
   <DisconnectBTAtStop>False</DisconnectBTAtStop>
   <SwipeProfiles>True</SwipeProfiles>
   <QuickCharge>False</QuickCharge>
+  <UseMoonlight>false</UseMoonlight>
+  <UseAdvancedMoonlight>false</UseAdvancedMoonlight>
   <CloseMinimizes>False</CloseMinimizes>
   <UseLang />
   <DownloadLang>False</DownloadLang>
@@ -130,8 +134,61 @@ namespace DS4WindowsTests
             dto.MapTo(tempStore);
 
             // Check settings
-            DateTime.TryParse(dto.LastCheckString, out DateTime tempLastChecked);
-            Assert.AreEqual(tempLastChecked, tempStore.lastChecked);
+            Assert.AreEqual(new DateTime(2023, 12, 5, 0, 24, 15), tempStore.lastChecked);
+        }
+
+        [TestMethod]
+        public void MissingForzaSettingsUseDefaults()
+        {
+            XmlSerializer serializer = new XmlSerializer(typeof(AppSettingsDTO));
+            using StringReader sr = new StringReader(appSettingsXml);
+            BackingStore tempStore = new BackingStore();
+            AppSettingsDTO dto = serializer.Deserialize(sr) as AppSettingsDTO;
+            dto.MapTo(tempStore);
+
+            Assert.IsTrue(tempStore.useForzaTriggers);
+            Assert.AreEqual(20055, tempStore.forzaTriggerPort);
+        }
+
+        [TestMethod]
+        public void MissingStartupAndPopupSettingsUseDefaults()
+        {
+            XmlSerializer serializer = new XmlSerializer(typeof(AppSettingsDTO));
+            using StringReader sr = new StringReader("<Profile />");
+            AppSettingsDTO dto = serializer.Deserialize(sr) as AppSettingsDTO;
+            BackingStore tempStore = new BackingStore();
+            dto.MapTo(tempStore);
+
+            Assert.IsTrue(tempStore.startMinimized);
+            Assert.IsTrue(tempStore.showConnectPopup);
+            Assert.IsTrue(tempStore.useForzaTriggers);
+            Assert.IsFalse(tempStore.startupDefaultApplied);
+        }
+
+        [TestMethod]
+        public void SavedStartupAndPopupSettingsAreRespected()
+        {
+            XmlSerializer serializer = new XmlSerializer(typeof(AppSettingsDTO));
+            BackingStore source = new BackingStore
+            {
+                startMinimized = false,
+                showConnectPopup = false,
+                useForzaTriggers = false,
+                startupDefaultApplied = true,
+            };
+            AppSettingsDTO dto = new AppSettingsDTO();
+            dto.MapFrom(source);
+            using StringWriter writer = new StringWriter();
+            serializer.Serialize(writer, dto);
+            using StringReader reader = new StringReader(writer.ToString());
+            AppSettingsDTO restored = serializer.Deserialize(reader) as AppSettingsDTO;
+            BackingStore destination = new BackingStore();
+            restored.MapTo(destination);
+
+            Assert.IsFalse(destination.startMinimized);
+            Assert.IsFalse(destination.showConnectPopup);
+            Assert.IsFalse(destination.useForzaTriggers);
+            Assert.IsTrue(destination.startupDefaultApplied);
         }
 
         [TestMethod]
@@ -181,7 +238,7 @@ namespace DS4WindowsTests
                 //Trace.WriteLine(testStr);
             }
 
-            Assert.AreEqual(appSettingsXml, testStr);
+            Assert.AreEqual(appSettingsXml.ReplaceLineEndings(), testStr.ReplaceLineEndings());
         }
     }
 }
