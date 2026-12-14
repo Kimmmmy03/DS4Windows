@@ -685,14 +685,7 @@ Suspend support not enabled.", true);
                         item.RequestColorPicker += Item_RequestColorPicker;
                         if (Global.ShowConnectPopup)
                         {
-                            string name = item.Device.DeviceType == DS4Windows.InputDevices.InputDeviceType.DualSense
-                                ? Strings.DualSenseName
-                                : item.Device.DeviceType == DS4Windows.InputDevices.InputDeviceType.DS4
-                                    ? Strings.DualShock4Name : item.Device.DisplayName;
-                            StatusPopup.ShowMessage(string.Format(Strings.ControllerConnectedTitle, name),
-                                string.Format(Strings.ControllerConnectedText,
-                                    item.Device.ConnectionType == ConnectionType.USB ? Strings.PopupUsb : Strings.PopupBluetooth,
-                                    item.Device.Battery, item.SelectedProfile));
+                            ShowConnectPopup(item);
                         }
                         //item.LightContext.Items.Add(new MenuItem() { Header = "Use Profile Color", IsChecked = !item.UseCustomColor });
                         //item.LightContext.Items.Add(new MenuItem() { Header = "Use Custom Color", IsChecked = item.UseCustomColor });
@@ -775,6 +768,32 @@ Suspend support not enabled.", true);
             await serviceTask;
         }
 
+        // The battery is 0 until the first report of the controller: wait for it, at most 2 seconds
+        private static async void ShowConnectPopup(CompositeDeviceModel item)
+        {
+            for (int i = 0; i < 20 && item.Device.Battery == 0; i++)
+            {
+                await Task.Delay(100);
+            }
+
+            if (item.Device.IsRemoved) return;
+
+            string name = item.Device.DeviceType == DS4Windows.InputDevices.InputDeviceType.DualSense
+                ? Strings.DualSenseName
+                : item.Device.DeviceType == DS4Windows.InputDevices.InputDeviceType.DS4
+                    ? Strings.DualShock4Name : item.Device.DisplayName;
+            StatusPopup.ShowMessage(string.Format(Strings.ControllerConnectedTitle, name),
+                string.Format(Strings.ControllerConnectedText,
+                    item.Device.ConnectionType == ConnectionType.USB ? Strings.PopupUsb : Strings.PopupBluetooth,
+                    item.Device.Battery, item.SelectedProfile), item);
+        }
+
+        // The message column takes the width that the time column (150) leaves
+        private void LogListView_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            logDataColumn.Width = Math.Max(200, e.NewSize.Width - 190);
+        }
+
         private void LogListView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
             int idx = logListView.SelectedIndex;
@@ -824,7 +843,7 @@ Suspend support not enabled.", true);
 
         private void ContStatusImg_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
-            Image img = sender as Image;
+            FrameworkElement img = sender as FrameworkElement;
             int tag = Convert.ToInt32(img.Tag);
             conLvViewModel.CurrentIndex = tag;
             CompositeDeviceModel item = conLvViewModel.CurrentItem;
@@ -1544,8 +1563,9 @@ Suspend support not enabled.", true);
             if (WindowState != WindowState.Minimized && preserveSize && !IsInitialShow)
             {
                 var result = WindowPlacementHelper.GetPlacement(this);
-                Global.FormWidth = result.Right - result.Left;
-                Global.FormHeight = result.Bottom - result.Top;
+                DpiScale dpi = VisualTreeHelper.GetDpi(this);
+                Global.FormWidth = (int)Math.Round((result.Right - result.Left) / dpi.DpiScaleX);
+                Global.FormHeight = (int)Math.Round((result.Bottom - result.Top) / dpi.DpiScaleY);
             }
         }
 
@@ -1758,46 +1778,6 @@ Suspend support not enabled.", true);
                 settingsWrapVM.ProcessPriorityIndex = ProcessPriorityClasses.IndexOf(ProcessPriorityClass.High);
             }
             process.PriorityClass = selectedPriority;
-        }
-    }
-
-    public class ImageLocationPaths
-    {
-        public string NewProfile { get => $"{Global.RESOURCES_PREFIX}/{App.Current.FindResource("NewProfileImg")}"; }
-        public event EventHandler NewProfileChanged;
-
-        public string EditProfile { get => $"{Global.RESOURCES_PREFIX}/{App.Current.FindResource("EditImg")}"; }
-        public event EventHandler EditProfileChanged;
-
-        public string DeleteProfile { get => $"{Global.RESOURCES_PREFIX}/{App.Current.FindResource("DeleteImg")}"; }
-        public event EventHandler DeleteProfileChanged;
-
-        public string DuplicateProfile { get => $"{Global.RESOURCES_PREFIX}/{App.Current.FindResource("CopyImg")}"; }
-        public event EventHandler DuplicateProfileChanged;
-
-        public string ExportProfile { get => $"{Global.RESOURCES_PREFIX}/{App.Current.FindResource("ExportImg")}"; }
-        public event EventHandler ExportProfileChanged;
-
-        public string ImportProfile { get => $"{Global.RESOURCES_PREFIX}/{App.Current.FindResource("ImportImg")}"; }
-        public event EventHandler ImportProfileChanged;
-
-        public ImageLocationPaths()
-        {
-            App current = App.Current as App;
-            if (current != null)
-            {
-                current.ThemeChanged += Current_ThemeChanged;
-            }
-        }
-
-        private void Current_ThemeChanged(object sender, EventArgs e)
-        {
-            NewProfileChanged?.Invoke(this, EventArgs.Empty);
-            EditProfileChanged?.Invoke(this, EventArgs.Empty);
-            DeleteProfileChanged?.Invoke(this, EventArgs.Empty);
-            DuplicateProfileChanged?.Invoke(this, EventArgs.Empty);
-            ExportProfileChanged?.Invoke(this, EventArgs.Empty);
-            ImportProfileChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 }

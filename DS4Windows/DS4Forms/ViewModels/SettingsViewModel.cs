@@ -23,11 +23,8 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Drawing;
-using System.Windows.Media;
 using System.Windows.Interop;
 using System.Windows;
-using System.Windows.Media.Imaging;
 using System.Runtime.InteropServices;
 using DS4Windows;
 using static DS4Windows.Util;
@@ -85,12 +82,6 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
         private bool canWriteTask;
         public bool CanWriteTask { get => canWriteTask; }
-
-        public ImageSource uacSource;
-        public ImageSource UACSource { get => uacSource; }
-
-        public ImageSource questionMarkSource;
-        public ImageSource QuestionMarkSource { get => questionMarkSource; }
 
         private Visibility showRunStartPanel = Visibility.Collapsed;
         public Visibility ShowRunStartPanel {
@@ -446,23 +437,6 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             }
 
             CheckStartupOptions();
-
-            Icon img = SystemIcons.Shield;
-            Bitmap bitmap = img.ToBitmap();
-            IntPtr hBitmap = bitmap.GetHbitmap();
-
-            ImageSource wpfBitmap =
-                 Imaging.CreateBitmapSourceFromHBitmap(
-                      hBitmap, IntPtr.Zero, Int32Rect.Empty,
-                      BitmapSizeOptions.FromEmptyOptions());
-            uacSource = wpfBitmap;
-
-            img = SystemIcons.Question;
-            wpfBitmap =
-                 Imaging.CreateBitmapSourceFromHBitmap(
-                      img.ToBitmap().GetHbitmap(), IntPtr.Zero, Int32Rect.Empty,
-                      BitmapSizeOptions.FromEmptyOptions());
-            questionMarkSource = wpfBitmap;
 
             runStartProg = StartupMethods.HasStartProgEntry();
             try

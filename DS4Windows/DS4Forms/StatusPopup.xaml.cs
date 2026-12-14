@@ -2,7 +2,9 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
+using DS4WinWPF.DS4Forms.ViewModels;
 
 namespace DS4WinWPF.DS4Forms
 {
@@ -17,11 +19,17 @@ namespace DS4WinWPF.DS4Forms
         [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
         private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
 
-        private StatusPopup(string title, string text)
+        private StatusPopup(string title, string text, CompositeDeviceModel controller)
         {
             InitializeComponent();
             titleBlock.Text = title;
             textBlock.Text = text;
+            if (controller != null)
+            {
+                picture.DualShock4 = controller.DualShock4Picture;
+                picture.LightbarBrush = (Brush)new BrushConverter().ConvertFromString(controller.LightColor);
+                picture.Visibility = Visibility.Visible;
+            }
             fade = new DoubleAnimationUsingKeyFrames();
             fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             fade.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(150))));
@@ -30,18 +38,20 @@ namespace DS4WinWPF.DS4Forms
             fade.Completed += FadeCompleted;
         }
 
-        public static void ShowMessage(string title, string text)
+        public static void ShowMessage(string title, string text) => ShowMessage(title, text, null);
+
+        public static void ShowMessage(string title, string text, CompositeDeviceModel controller)
         {
             var app = Application.Current;
             if (app == null || app.Dispatcher.HasShutdownStarted) return;
             if (!app.Dispatcher.CheckAccess())
             {
-                app.Dispatcher.BeginInvoke(new Action(() => ShowMessage(title, text)));
+                app.Dispatcher.BeginInvoke(new Action(() => ShowMessage(title, text, controller)));
                 return;
             }
 
             current?.Close();
-            current = new StatusPopup(title, text);
+            current = new StatusPopup(title, text, controller);
             current.Show();
             current.BeginAnimation(OpacityProperty, current.fade);
         }

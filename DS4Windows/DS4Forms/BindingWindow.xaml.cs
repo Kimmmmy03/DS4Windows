@@ -110,7 +110,7 @@ namespace DS4WinWPF.DS4Forms
                 mouseGridColumn.Width = new GridLength(0);
                 //otherKeysMouseGrid.Columns = 2;
                 Width = 950;
-                Height = 300;
+                Height = 330;
             }
 
             ChangeForCurrentAction();

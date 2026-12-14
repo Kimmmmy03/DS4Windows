@@ -10,19 +10,19 @@
         lex:ResxLocalizationProvider.DefaultDictionary="Strings"
         xmlns:local="clr-namespace:DS4WinWPF.DS4Forms"
         mc:Ignorable="d"
-        Title="Select action" Height="540" Width="1020" Closing="Window_Closing"
+        Title="Select action" Height="600" Width="1260" Closing="Window_Closing"
         Style="{DynamicResource WindowStyle}">
     <Window.Resources>
         <local:BindingWinResourcePaths x:Key="resourcePaths" />
         <local:IntToBoolConverter x:Key="IntToBoolConverter" />
     </Window.Resources>
     <DockPanel x:Name="fullPanel" Margin="4">
-        <StackPanel x:Name="extrasSidePanel" Width="160" Orientation="Vertical" DockPanel.Dock="Right">
+        <StackPanel x:Name="extrasSidePanel" Width="224" Margin="10,0,0,0" Orientation="Vertical" DockPanel.Dock="Right">
             <StackPanel.Resources>
                 <Thickness x:Key="spaceMargin" Bottom="8" />
             </StackPanel.Resources>
 
-            <GroupBox Header="{lex:Loc Extra}" x:Name="extrasGB" Margin="0,16,0,0">
+            <GroupBox Header="{lex:Loc Extra}" x:Name="extrasGB" Margin="0">
                 <StackPanel Orientation="Vertical" Margin="2,0">
                     <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}">
                         <Label Content="{lex:Loc Rumble}" />
@@ -48,7 +48,7 @@
                                 <ComboBoxItem Content="{lex:Loc SolidColor}" />
                                 <ComboBoxItem Content="{lex:Loc Macro}" />
                             </ComboBox>
-                            <TabControl SelectedIndex="{Binding ElementName=LightbarModeCombo, Path=SelectedIndex}">
+                            <TabControl SelectedIndex="{Binding ElementName=LightbarModeCombo, Path=SelectedIndex}" Padding="0" Margin="0,8,0,0">
                                 <TabItem Header="{lex:Loc SolidColor}" Visibility="Collapsed">
                                     <StackPanel>
                                         <CheckBox Content="{lex:Loc BindingWin.ChangeLight}" IsChecked="{Binding UseExtrasColor}" Margin="{StaticResource spaceMargin}" />
@@ -68,7 +68,7 @@
                                     </StackPanel>
                                 </TabItem>
                                 <TabItem Header="{lex:Loc Macro}" Visibility="Collapsed">
-                                    <Button HorizontalAlignment="Stretch" Height="20" Content="{lex:Loc CreateLightbarMacro}" Click="CreateLightbarMacro_Click" />
+                                    <Button HorizontalAlignment="Stretch" Content="{lex:Loc CreateLightbarMacro}" Click="CreateLightbarMacro_Click" />
                                 </TabItem>
                             </TabControl>
                         </StackPanel>
@@ -80,7 +80,7 @@
                         <StackPanel Orientation="Vertical">
                             <CheckBox Content="{lex:Loc BindingWin.ChangeMouseSensitivity}" IsChecked="{Binding UseMouseSens}"
                                       Margin="{StaticResource spaceMargin}" />
-                            <xctk:IntegerUpDown Value="{Binding MouseSens}" MinWidth="50" Height="20"
+                            <xctk:IntegerUpDown Value="{Binding MouseSens}" MinWidth="50"
                                                 Minimum="0" Maximum="255" />
                         </StackPanel>
                     </StackPanel>
@@ -89,7 +89,7 @@
         </StackPanel>
         <DockPanel x:Name="mapBindingPanel" DockPanel.Dock="Top">
             <DockPanel x:Name="bottomPanel" DockPanel.Dock="Bottom" Margin="0,4,0,0">
-                <StackPanel x:Name="modePanel" Width="160" DockPanel.Dock="Left" Margin="8,0,0,0">
+                <StackPanel x:Name="modePanel" Width="200" DockPanel.Dock="Left" Margin="8,0,0,0">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="regBindRadio" Content="{lex:Loc Regular}" GroupName="bindModeGroup" IsChecked="True" Click="RegBindRadio_Click" />
                         <RadioButton x:Name="shiftBindRadio" Content="{lex:Loc ShiftModifier}" GroupName="bindModeGroup" Margin="10,0,0,0" Click="ShiftBindRadio_Click" />
@@ -200,10 +200,10 @@
                     <DockPanel>
                         <Grid x:Name="topGrid" DockPanel.Dock="Top">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="3.9*"/>
-                                <ColumnDefinition Width="1*"/>
-                                <ColumnDefinition Width="1.25*"/>
-                                <ColumnDefinition Width="1*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Row="0" Grid.Column="0" HorizontalAlignment="Left">
                                 <Label x:Name="macroOnLb" Content="{lex:Loc BindingWin.MacroOn}" Visibility="{Binding MacroLbVisible}" />
@@ -217,10 +217,19 @@
                                 <CheckBox Content="{lex:Loc ScanCode}" IsChecked="{Binding HasScanCode}" Margin="6,0,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Button x:Name="recordMacroBtn" Content="{lex:Loc BindingWin.RecordAMacro}" Click="RecordMacroBtn_Click" />
+                                <Button x:Name="recordMacroBtn" Margin="10,0,0,0" Content="{lex:Loc BindingWin.RecordAMacro}" Click="RecordMacroBtn_Click" />
                             </StackPanel>
                         </Grid>
                         <Grid DockPanel.Dock="Top">
+                            <Grid.Resources>
+                                <!-- Keyboard keys: the normal button padding leaves no room for the key names -->
+                                <Style TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="FontSize" Value="11" />
+                                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                    <Setter Property="VerticalAlignment" Value="Stretch" />
+                                </Style>
+                            </Grid.Resources>
                             <Grid.RowDefinitions>
                                 <RowDefinition />
                             </Grid.RowDefinitions>
@@ -229,7 +238,7 @@
                                 <ColumnDefinition Width="1.2*" />
                                 <ColumnDefinition />
                             </Grid.ColumnDefinitions>
-                            <UniformGrid Columns="1" Grid.Column="0">
+                            <UniformGrid Columns="1" Grid.Column="0" MinHeight="180">
                                 <Grid Margin="0,0,0,6">
                                     <Grid.RowDefinitions>
                                         <RowDefinition/>
@@ -467,15 +476,16 @@
                             </UniformGrid>
                             <Grid x:Name="otherKeysMouseGrid" Grid.Column="1">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width=".85*" />
-                                    <ColumnDefinition />
-                                    <ColumnDefinition x:Name="mouseGridColumn" Width=".9*" />
+                                    <ColumnDefinition Width="1.05*" />
+                                    <ColumnDefinition Width="1.3*" />
+                                    <ColumnDefinition x:Name="mouseGridColumn" Width=".8*" />
                                 </Grid.ColumnDefinitions>
                                 <DockPanel LastChildFill="False" Grid.Column="0" Margin="6,0">
                                     <UniformGrid Rows="3" Columns="3" Margin="2,0" MinHeight="104" DockPanel.Dock="Top">
                                         <UniformGrid.Resources>
                                             <Style x:Key="btnMargin" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Margin" Value="3,0,3,6"/>
+                                                <Setter Property="FontSize" Value="10" />
                                             </Style>
                                         </UniformGrid.Resources>
                                         <Button x:Name="prtBtn" Content="Prt" Style="{StaticResource btnMargin}" />
@@ -537,7 +547,7 @@
                                     <Button x:Name="nextTrackBtn" Content=":" FontFamily="Webdings" Grid.Column="3" />
                                     <Button x:Name="volupBtn" Content="↑ Vol" Grid.Column="4" FontSize="10" />
 
-                                    <Button x:Name="numlockBtn" Content="NumLk" Grid.Row="1" Grid.Column="0" />
+                                    <Button x:Name="numlockBtn" Content="NumLk" Grid.Row="1" Grid.Column="0" FontSize="9" />
                                     <Button x:Name="numdivideBtn" Content="/" Grid.Row="1" Grid.Column="1" />
                                     <Button x:Name="nummultiBtn" Content="*" Grid.Row="1" Grid.Column="2" />
                                     <Button x:Name="numminusBtn" Content="-" Grid.Row="1" Grid.Column="3" />
@@ -558,7 +568,7 @@
                                     <Button x:Name="num3Btn" Content="3" Grid.Row="4" Grid.Column="2" />
                                     <Button x:Name="numEnterBtn" Grid.Row="4" Grid.Column="3" Grid.RowSpan="2">
                                         <Button.Content>
-                                            <TextBlock Text="Enter" TextWrapping="Wrap"/>
+                                            <TextBlock Text="Enter" TextWrapping="Wrap" FontSize="10"/>
                                         </Button.Content>
                                     </Button>
 

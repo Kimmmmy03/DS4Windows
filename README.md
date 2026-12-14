@@ -10,6 +10,8 @@ This is a community fork of [ds4windowsapp/DS4Windows](https://github.com/ds4win
 |---|---|
 | ![Controllers page, light theme](doc/images/controllers-light.png) | ![Profiles page](doc/images/profiles-dark.png) |
 
+![Profile editor with the DualSense drawing](doc/images/editor-dark.png)
+
 *Screenshots show sample controllers.*
 
 ## Contents
@@ -27,25 +29,27 @@ This is a community fork of [ds4windowsapp/DS4Windows](https://github.com/ds4win
 
 ## What is new in 4.0.0
 
-Version 4.0.0 is in development and has not been released yet.
-
-- **New interface** with light and dark themes. The profile editor, settings and smaller windows still have their old layout and are being redone.
+- **New interface** with light and dark themes, and icons that stay sharp at any display scale. A few smaller windows still have their old layout.
+- **Controller drawings** of the DualSense and DualShock 4 on the Controllers page, in the connect popup and in the profile editor. In the editor, click a button on the drawing to change what it does.
 - **Battery percentage** corrected for DualShock 4 and DualSense: 80% no longer shows as 100%.
 - **Forza Horizon 6 adaptive triggers** on a DualSense, through the game's own Data Out feature. See [how to set it up](#forza-horizon-6-adaptive-triggers).
 - **Touchpad profile switching** no longer clicks or moves the cursor. Fix by [POD-io](https://github.com/POD-io), from [schmaldeo/DS4Windows#102](https://github.com/schmaldeo/DS4Windows/pull/102).
 - **Startup:** the app starts in the tray and starts with Windows by default (you can turn this off in Settings). A small popup shows when a controller connects.
+- **Short disconnects:** the virtual controller stays for 10 seconds after a controller disconnects.
 - **Driver installers** are checked before they are started.
-- **.NET 10** is now required.
+- **.NET 10** is now used. It is included in the single `DS4Windows.exe`.
 - **English only:** the translations were removed from this fork.
 
 ## Download
 
-There is no 4.0.0 download yet. When it is ready, it will be on the [releases page](https://github.com/Kimmmmy03/DS4Windows/releases). Until then you can [build it from source](#build-from-source).
+Get `DS4Windows.exe` from the [latest release](https://github.com/Kimmmmy03/DS4Windows/releases/latest). It is one 64-bit file with everything inside, including .NET. Windows may show a SmartScreen warning, because the file is not signed.
+
+You can also [build it from source](#build-from-source).
 
 ## Requirements
 
 - Windows 10 or newer
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), only for the zip downloads. The single `DS4Windows.exe` has it inside.
 - Visual C++ 2015-2022 Redistributable ([x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) or [x86](https://aka.ms/vs/17/release/vc_redist.x86.exe))
 - [ViGEmBus](https://github.com/nefarius/ViGEmBus) driver (DS4Windows can install it for you)
 - A supported controller. Only first-party hardware is supported.
@@ -53,7 +57,7 @@ There is no 4.0.0 download yet. When it is ready, it will be on the [releases pa
 
 ## Getting started
 
-1. Extract the DS4Windows zip to a folder of your choice. There is no installer.
+1. Put `DS4Windows.exe` in a folder of its own. There is no installer.
 2. Run `DS4Windows.exe` and follow the welcome window to install the ViGEmBus driver.
 3. Connect the controller by USB, or pair it in the Windows Bluetooth settings.
 4. Click the tray icon to open the window, then choose or edit a profile.
@@ -96,6 +100,14 @@ You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/downlo
 dotnet build DS4WindowsWPF.sln -c Release -p:Platform=x64
 dotnet test DS4WindowsTests/DS4WindowsTests.csproj -p:Platform=x64
 ```
+
+To build one `DS4Windows.exe` with everything inside, including .NET:
+
+```bash
+dotnet publish DS4Windows/DS4WinWPF.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true -o ./bin/one-file
+```
+
+The ViGEmBus driver is still installed separately.
 
 ## Contributing
 

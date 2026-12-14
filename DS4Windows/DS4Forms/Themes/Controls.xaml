@@ -352,6 +352,7 @@
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="4,3" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
     <!-- GroupBox card style -->
@@ -361,6 +362,7 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource Text1Brush}" />
         <Setter Property="Padding" Value="12" />
+        <Setter Property="Margin" Value="0,0,0,10" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Template">
             <Setter.Value>
@@ -415,7 +417,8 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0"
+                        <Border x:Name="HeaderBorder"
+                                Grid.Row="0"
                                 Background="{DynamicResource RailBrush}"
                                 BorderBrush="{DynamicResource LineBrush}"
                                 BorderThickness="1"
@@ -440,6 +443,14 @@
                                               KeyboardNavigation.TabIndex="2" />
                         </Border>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <!-- All tabs collapsed (a combo box picks the page): no empty strip -->
+                        <DataTrigger Binding="{Binding ActualHeight, ElementName=HeaderPanel}" Value="0">
+                            <Setter TargetName="HeaderBorder" Property="Padding" Value="0" />
+                            <Setter TargetName="HeaderBorder" Property="Margin" Value="0" />
+                            <Setter TargetName="HeaderBorder" Property="BorderThickness" Value="0" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -967,6 +978,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="MinHeight" Value="26" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Padding" Value="6,2" />
         <Setter Property="HorizontalContentAlignment" Value="Right" />
@@ -983,6 +995,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="MinHeight" Value="26" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Padding" Value="6,2" />
         <Setter Property="HorizontalContentAlignment" Value="Right" />
@@ -999,6 +1012,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="MinHeight" Value="26" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Padding" Value="6,2" />
         <Setter Property="HorizontalContentAlignment" Value="Right" />
@@ -1015,6 +1029,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="MinHeight" Value="26" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Padding" Value="6,2" />
         <Setter Property="HorizontalContentAlignment" Value="Right" />
@@ -1031,6 +1046,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="MinHeight" Value="26" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Padding" Value="6,2" />
         <Setter Property="HorizontalContentAlignment" Value="Right" />

@@ -73,14 +73,14 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
         private List<MappedControl> extraControls = new List<MappedControl>();
 
-        public MappingListViewModel(int devIndex, OutContType devType)
+        public MappingListViewModel(int devIndex, OutContType devType, bool dualSense = false)
         {
             mappings.Add(new MappedControl(devIndex, DS4Controls.Cross, "Cross", devType));
             mappings.Add(new MappedControl(devIndex, DS4Controls.Circle, "Circle", devType));
             mappings.Add(new MappedControl(devIndex, DS4Controls.Square, "Square", devType));
             mappings.Add(new MappedControl(devIndex, DS4Controls.Triangle, "Triangle", devType));
             mappings.Add(new MappedControl(devIndex, DS4Controls.Options, "Options", devType));
-            mappings.Add(new MappedControl(devIndex, DS4Controls.Share, "Share", devType));
+            mappings.Add(new MappedControl(devIndex, DS4Controls.Share, dualSense ? "Create" : "Share", devType));
             mappings.Add(new MappedControl(devIndex, DS4Controls.DpadUp, "Up", devType));
             mappings.Add(new MappedControl(devIndex, DS4Controls.DpadDown, "Down", devType));
             mappings.Add(new MappedControl(devIndex, DS4Controls.DpadLeft, "Left", devType));

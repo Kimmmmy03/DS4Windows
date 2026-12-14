@@ -136,6 +136,7 @@ namespace DS4WinWPF.DS4Control
                 mainWindowHandle = new WindowInteropHelper(mainWindow).Handle;
             }
 
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(mainWindow);
             var placement = new WINDOWPLACEMENT()
             {
                 Flags = 0,
@@ -144,7 +145,7 @@ namespace DS4WinWPF.DS4Control
                 MaxPosition = new POINT(-1, -1),
                 MinPosition = new POINT(-1, -1),
                 NormalPosition = new RECT(Global.FormLocationX, Global.FormLocationY, 
-                    Global.FormLocationX + Global.FormWidth, Global.FormLocationY + Global.FormHeight)
+                    Global.FormLocationX + (int)Math.Round(Global.FormWidth * dpi.DpiScaleX), Global.FormLocationY + (int)Math.Round(Global.FormHeight * dpi.DpiScaleY))
             };
 
             try

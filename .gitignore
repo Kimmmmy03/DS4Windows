@@ -332,3 +332,21 @@ ASALocalRun/
 !DS4Windows/libs/x64/
 !DS4Windows/libs/x86/
 
+
+# One-file DS4Windows.exe in the repo folder, and the settings it writes there
+/DS4Windows.exe
+/Actions.xml
+/Auto Profiles.xml
+/ControllerConfigs.xml
+/LinkedProfiles.xml
+/OutputSlots.xml
+/Profiles.xml
+/Profiles/
+/Logs/
+
+# Local AI setup and plans
+/docs/
+/.claude/
+/.agents/
+/CLAUDE.md
+/AGENTS.md

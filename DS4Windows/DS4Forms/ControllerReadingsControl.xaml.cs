@@ -369,30 +369,30 @@ namespace DS4WinWPF.DS4Forms
                     l2ValLbTrans.Y = Math.Min(interState.L2, Math.Max(0, 255)) / 255.0 * -70.0 + TRIG_LB_TRANSFORM_OFFSETY;
                     if (interState.L2 >= 255)
                     {
-                        l2ValLbBrush.Color = Colors.Green;
+                        l2ValLb.Foreground = Brushes.Green;
                     }
                     else if (interState.L2 == 0)
                     {
-                        l2ValLbBrush.Color = Colors.Red;
+                        l2ValLb.Foreground = Brushes.Red;
                     }
                     else
                     {
-                        l2ValLbBrush.Color = Colors.Black;
+                        l2ValLb.SetResourceReference(ForegroundProperty, "Text1Brush");
                     }
 
                     r2Slider.Value = baseState.R2;
                     r2ValLbTrans.Y = Math.Min(interState.R2, Math.Max(0, 255)) / 255.0 * -70.0 + TRIG_LB_TRANSFORM_OFFSETY;
                     if (interState.R2 >= 255)
                     {
-                        r2ValLbBrush.Color = Colors.Green;
+                        r2ValLb.Foreground = Brushes.Green;
                     }
                     else if (interState.R2 == 0)
                     {
-                        r2ValLbBrush.Color = Colors.Red;
+                        r2ValLb.Foreground = Brushes.Red;
                     }
                     else
                     {
-                        r2ValLbBrush.Color = Colors.Black;
+                        r2ValLb.SetResourceReference(ForegroundProperty, "Text1Brush");
                     }
 
                     gyroYawSlider.Value = baseState.Motion.gyroYawFull;
@@ -415,19 +415,19 @@ namespace DS4WinWPF.DS4Forms
                     {
                         warnMode = LatencyWarnMode.Warn;
                         inpuDelayBackBrush.Color = Colors.Red;
-                        inpuDelayForeBrush.Color = Colors.White;
+                        inputDelayLb.Foreground = Brushes.White;
                     }
                     else if (latency > (warnInterval * 0.5))
                     {
                         warnMode = LatencyWarnMode.Caution;
                         inpuDelayBackBrush.Color = Colors.Yellow;
-                        inpuDelayForeBrush.Color = Colors.Black;
+                        inputDelayLb.Foreground = Brushes.Black;
                     }
                     else
                     {
                         warnMode = LatencyWarnMode.None;
                         inpuDelayBackBrush.Color = Colors.Transparent;
-                        inpuDelayForeBrush.Color = SystemColors.WindowTextColor;
+                        inputDelayLb.SetResourceReference(ForegroundProperty, "Text1Brush");
                     }
 
                     prevWarnMode = warnMode;

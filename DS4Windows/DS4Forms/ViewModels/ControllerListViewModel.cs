@@ -269,6 +269,8 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             get => device.DisplayName;
         }
 
+        public bool DualShock4Picture => DS4Forms.ControllerPicture.UsesDualShock4(device);
+
         public string ConnectionText
         {
             get => device.ConnectionType == ConnectionType.USB ? Translations.Strings.PopupUsb : Translations.Strings.PopupBluetooth;
@@ -286,14 +288,9 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         }
         public event EventHandler SelectedIndexChanged;
 
-        public string StatusSource
+        public Geometry ConnectionIcon
         {
-            get
-            {
-                string imgName = (string)App.Current.FindResource(device.ConnectionType == ConnectionType.USB ? "UsbImg" : "BtImg");
-                string source = $"{Global.RESOURCES_PREFIX}/{imgName}";
-                return source;
-            }
+            get => (Geometry)App.Current.FindResource(device.ConnectionType == ConnectionType.USB ? "IconUsb" : "IconBluetooth");
         }
 
         public string ExclusiveSource

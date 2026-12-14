@@ -744,6 +744,7 @@ namespace DS4WinWPF
                 merged.Add(new ResourceDictionary() { Source = new Uri(fluentUri, UriKind.Absolute) });
                 merged.Add(new ResourceDictionary() { Source = new Uri(loc, UriKind.Relative) });
                 merged.Add(new ResourceDictionary() { Source = new Uri("DS4Forms/Themes/Controls.xaml", UriKind.Relative) });
+                merged.Add(new ResourceDictionary() { Source = new Uri("DS4Forms/Themes/Icons.xaml", UriKind.Relative) });
 
                 if (fireChanged)
                 {

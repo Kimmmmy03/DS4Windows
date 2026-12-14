@@ -3695,10 +3695,11 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
                 // Launch custom bezier editor webapp using a default browser executable command or via a default shell command. The default shell exeution doesn't support query parameters.
                 if (!String.IsNullOrEmpty(defaultBrowserCmd))
-                    System.Diagnostics.Process.Start(defaultBrowserCmd, $"\"file:///{Global.exedirpath}\\BezierCurveEditor\\index.html?curve={customDefinition.Replace(" ", "")}\"");
+                    // BaseDirectory is also right when the app is published as one file
+                    System.Diagnostics.Process.Start(defaultBrowserCmd, $"\"file:///{AppContext.BaseDirectory}BezierCurveEditor\\index.html?curve={customDefinition.Replace(" ", "")}\"");
                 else
                 {
-                    System.Diagnostics.ProcessStartInfo startInfo = new System.Diagnostics.ProcessStartInfo($"{Global.exedirpath}\\BezierCurveEditor\\index.html");
+                    System.Diagnostics.ProcessStartInfo startInfo = new System.Diagnostics.ProcessStartInfo($"{AppContext.BaseDirectory}BezierCurveEditor\\index.html");
                     startInfo.UseShellExecute = true;
                     using (System.Diagnostics.Process temp = System.Diagnostics.Process.Start(startInfo))
                     {
@@ -3707,7 +3708,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             }
             catch (Exception ex)
             {
-                AppLogger.LogToGui($"ERROR. Failed to open {Global.exedirpath}\\BezierCurveEditor\\index.html web app. Check that the web file exits or launch it outside of DS4Windows application. {ex.Message}", true);
+                AppLogger.LogToGui($"ERROR. Failed to open {AppContext.BaseDirectory}BezierCurveEditor\\index.html web app. Check that the web file exits or launch it outside of DS4Windows application. {ex.Message}", true);
             }
         }
 

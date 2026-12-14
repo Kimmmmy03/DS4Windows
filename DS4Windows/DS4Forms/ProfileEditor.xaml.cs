@@ -34,12 +34,6 @@ namespace DS4WinWPF.DS4Forms
     /// </summary>
     public partial class ProfileEditor : UserControl
     {
-        private class HoverImageInfo
-        {
-            public Point point;
-            public Size size;
-        }
-
         private int deviceNum;
         private ProfileSettingsViewModel profileSettingsVM;
         private MappingListViewModel mappingListVM;
@@ -51,13 +45,6 @@ namespace DS4WinWPF.DS4Forms
         public delegate void CreatedProfileHandler(ProfileEditor sender, string profile);
 
         public event CreatedProfileHandler CreatedProfile;
-
-        private Dictionary<Button, ImageBrush> hoverImages =
-            new Dictionary<Button, ImageBrush>();
-
-        private Dictionary<Button, HoverImageInfo> hoverLocations = new Dictionary<Button, HoverImageInfo>();
-        private Dictionary<Button, int> hoverIndexes = new Dictionary<Button, int>();
-        private Dictionary<int, Button> reverseHoverIndexes = new Dictionary<int, Button>();
 
         private bool keepsize;
         private bool controllerReadingsTabActive = false;
@@ -84,20 +71,17 @@ namespace DS4WinWPF.DS4Forms
             deviceNum = device;
             emptyColorGB.Visibility = Visibility.Collapsed;
             profileSettingsVM = new ProfileSettingsViewModel(device);
-            picBoxHover.Visibility = Visibility.Hidden;
-            picBoxHover2.Visibility = Visibility.Hidden;
 
-            mappingListVM = new MappingListViewModel(deviceNum, profileSettingsVM.ContType);
+            DS4Device connectedDevice = device < ControlService.CURRENT_DS4_CONTROLLER_LIMIT
+                ? App.rootHub.DS4Controllers[device] : null;
+            controllerPicture.DualShock4 = ControllerPicture.UsesDualShock4(connectedDevice);
+            mappingListVM = new MappingListViewModel(deviceNum, profileSettingsVM.ContType,
+                connectedDevice?.DeviceType == DS4Windows.InputDevices.InputDeviceType.DualSense);
             specialActionsVM = new SpecialActionsListViewModel(device);
 
             touchButtonUC = new TouchButtonUserControl(device);
             TouchpadButtonControlDisplaySetup();
 
-            RemoveHoverBtnText();
-            PopulateHoverImages();
-            PopulateHoverLocations();
-            PopulateHoverIndexes();
-            PopulateReverseHoverIndexes();
             PopulateGyroActionsTriggersMenu();
 
             AssignTiltAssociation();
@@ -330,423 +314,11 @@ namespace DS4WinWPF.DS4Forms
         {
             if (mappingListVM.SelectedIndex >= 0)
             {
-                if (reverseHoverIndexes.TryGetValue(mappingListVM.SelectedIndex, out Button tempBtn))
-                {
-                    InputControlHighlight(tempBtn);
-                }
+                mappingListBox.ScrollIntoView(mappingListBox.SelectedItem);
+                MappedControl mapped = mappingListVM.Mappings[mappingListVM.SelectedIndex];
+                controllerPicture.SelectControl(mapped.Control);
+                UpdateHighlightLabel(mapped);
             }
-
-        }
-
-        private void PopulateReverseHoverIndexes()
-        {
-            foreach (KeyValuePair<Button, int> pair in hoverIndexes)
-            {
-                reverseHoverIndexes.Add(pair.Value, pair.Key);
-            }
-        }
-
-        private void PopulateHoverIndexes()
-        {
-            hoverIndexes[crossConBtn] = 0;
-            hoverIndexes[circleConBtn] = 1;
-            hoverIndexes[squareConBtn] = 2;
-            hoverIndexes[triangleConBtn] = 3;
-            hoverIndexes[optionsConBtn] = 4;
-            hoverIndexes[shareConBtn] = 5;
-            hoverIndexes[upConBtn] = 6;
-            hoverIndexes[downConBtn] = 7;
-            hoverIndexes[leftConBtn] = 8;
-            hoverIndexes[rightConBtn] = 9;
-            hoverIndexes[guideConBtn] = 10;
-            hoverIndexes[muteConBtn] = 11;
-            hoverIndexes[l1ConBtn] = 12;
-            hoverIndexes[r1ConBtn] = 13;
-            hoverIndexes[l2ConBtn] = 14;
-            hoverIndexes[r2ConBtn] = 15;
-            hoverIndexes[l3ConBtn] = 16;
-            hoverIndexes[r3ConBtn] = 17;
-
-            hoverIndexes[leftTouchConBtn] = mappingListVM.ControlIndexMap[DS4Controls.TouchLeft]; // 21
-            hoverIndexes[rightTouchConBtn] = mappingListVM.ControlIndexMap[DS4Controls.TouchRight]; // 22
-            hoverIndexes[multiTouchConBtn] = mappingListVM.ControlIndexMap[DS4Controls.TouchMulti]; // 23
-            hoverIndexes[topTouchConBtn] = mappingListVM.ControlIndexMap[DS4Controls.TouchUpper]; // 24
-
-            hoverIndexes[lsuConBtn] = 25;
-            hoverIndexes[lsdConBtn] = 26;
-            hoverIndexes[lslConBtn] = 27;
-            hoverIndexes[lsrConBtn] = 28;
-
-            hoverIndexes[rsuConBtn] = 29;
-            hoverIndexes[rsdConBtn] = 30;
-            hoverIndexes[rslConBtn] = 31;
-            hoverIndexes[rsrConBtn] = 32;
-
-            hoverIndexes[gyroZNBtn] = 33;
-            hoverIndexes[gyroZPBtn] = 34;
-            hoverIndexes[gyroXNBtn] = 35;
-            hoverIndexes[gyroXPBtn] = 36;
-
-            hoverIndexes[swipeUpBtn] = 37;
-            hoverIndexes[swipeDownBtn] = 38;
-            hoverIndexes[swipeLeftBtn] = 39;
-            hoverIndexes[swipeRightBtn] = 40;
-
-            hoverIndexes[fnlConBtn] = 41;
-            hoverIndexes[fnrConBtn] = 42;
-            hoverIndexes[brpConBtn] = 43;
-            hoverIndexes[blpConBtn] = 44;
-        }
-
-        private void PopulateHoverLocations()
-        {
-            hoverLocations[crossConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(crossConBtn), Canvas.GetTop(crossConBtn)),
-                size = new Size(crossConBtn.Width, crossConBtn.Height)
-            };
-            hoverLocations[circleConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(circleConBtn), Canvas.GetTop(circleConBtn)),
-                size = new Size(circleConBtn.Width, circleConBtn.Height)
-            };
-            hoverLocations[squareConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(squareConBtn), Canvas.GetTop(squareConBtn)),
-                size = new Size(squareConBtn.Width, squareConBtn.Height)
-            };
-            hoverLocations[triangleConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(triangleConBtn), Canvas.GetTop(triangleConBtn)),
-                size = new Size(triangleConBtn.Width, triangleConBtn.Height)
-            };
-            hoverLocations[l1ConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(l1ConBtn), Canvas.GetTop(l1ConBtn)),
-                size = new Size(l1ConBtn.Width, l1ConBtn.Height)
-            };
-            hoverLocations[r1ConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(r1ConBtn), Canvas.GetTop(r1ConBtn)),
-                size = new Size(r1ConBtn.Width, r1ConBtn.Height)
-            };
-            hoverLocations[l2ConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(l2ConBtn), Canvas.GetTop(l2ConBtn)),
-                size = new Size(l2ConBtn.Width, l2ConBtn.Height)
-            };
-            hoverLocations[r2ConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(r2ConBtn), Canvas.GetTop(r2ConBtn)),
-                size = new Size(r2ConBtn.Width, r2ConBtn.Height)
-            };
-            hoverLocations[shareConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(shareConBtn), Canvas.GetTop(shareConBtn)),
-                size = new Size(shareConBtn.Width, shareConBtn.Height)
-            };
-            hoverLocations[optionsConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(optionsConBtn), Canvas.GetTop(optionsConBtn)),
-                size = new Size(optionsConBtn.Width, optionsConBtn.Height)
-            };
-            hoverLocations[guideConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(guideConBtn), Canvas.GetTop(guideConBtn)),
-                size = new Size(guideConBtn.Width, guideConBtn.Height)
-            };
-            hoverLocations[muteConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(muteConBtn), Canvas.GetTop(muteConBtn)),
-                size = new Size(muteConBtn.Width, muteConBtn.Height)
-            };
-
-            hoverLocations[leftTouchConBtn] = new HoverImageInfo()
-                { point = new Point(144, 44), size = new Size(140, 98) };
-            hoverLocations[multiTouchConBtn] = new HoverImageInfo()
-                { point = new Point(143, 42), size = new Size(158, 100) };
-            hoverLocations[rightTouchConBtn] = new HoverImageInfo()
-                { point = new Point(156, 47), size = new Size(146, 94) };
-            hoverLocations[topTouchConBtn] = new HoverImageInfo()
-                { point = new Point(155, 6), size = new Size(153, 114) };
-
-            hoverLocations[l3ConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(l3ConBtn), Canvas.GetTop(l3ConBtn)),
-                size = new Size(l3ConBtn.Width, l3ConBtn.Height)
-            };
-            hoverLocations[lsuConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(l3ConBtn), Canvas.GetTop(l3ConBtn)),
-                size = new Size(l3ConBtn.Width, l3ConBtn.Height)
-            };
-            hoverLocations[lsrConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(l3ConBtn), Canvas.GetTop(l3ConBtn)),
-                size = new Size(l3ConBtn.Width, l3ConBtn.Height)
-            };
-            hoverLocations[lsdConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(l3ConBtn), Canvas.GetTop(l3ConBtn)),
-                size = new Size(l3ConBtn.Width, l3ConBtn.Height)
-            };
-            hoverLocations[lslConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(l3ConBtn), Canvas.GetTop(l3ConBtn)),
-                size = new Size(l3ConBtn.Width, l3ConBtn.Height)
-            };
-
-            hoverLocations[r3ConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(r3ConBtn), Canvas.GetTop(r3ConBtn)),
-                size = new Size(r3ConBtn.Width, r3ConBtn.Height)
-            };
-            hoverLocations[rsuConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(r3ConBtn), Canvas.GetTop(r3ConBtn)),
-                size = new Size(r3ConBtn.Width, r3ConBtn.Height)
-            };
-            hoverLocations[rsrConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(r3ConBtn), Canvas.GetTop(r3ConBtn)),
-                size = new Size(r3ConBtn.Width, r3ConBtn.Height)
-            };
-            hoverLocations[rsdConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(r3ConBtn), Canvas.GetTop(r3ConBtn)),
-                size = new Size(r3ConBtn.Width, r3ConBtn.Height)
-            };
-            hoverLocations[rslConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(r3ConBtn), Canvas.GetTop(r3ConBtn)),
-                size = new Size(r3ConBtn.Width, r3ConBtn.Height)
-            };
-
-            hoverLocations[upConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(upConBtn), Canvas.GetTop(upConBtn)),
-                size = new Size(upConBtn.Width, upConBtn.Height)
-            };
-            hoverLocations[rightConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(rightConBtn), Canvas.GetTop(rightConBtn)),
-                size = new Size(rightConBtn.Width, rightConBtn.Height)
-            };
-            hoverLocations[downConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(downConBtn), Canvas.GetTop(downConBtn)),
-                size = new Size(downConBtn.Width, downConBtn.Height)
-            };
-            hoverLocations[leftConBtn] = new HoverImageInfo()
-            {
-                point = new Point(Canvas.GetLeft(leftConBtn), Canvas.GetTop(leftConBtn)),
-                size = new Size(leftConBtn.Width, leftConBtn.Height)
-            };
-        }
-
-        private void RemoveHoverBtnText()
-        {
-            crossConBtn.Content = "";
-            circleConBtn.Content = "";
-            squareConBtn.Content = "";
-            triangleConBtn.Content = "";
-            l1ConBtn.Content = "";
-            r1ConBtn.Content = "";
-            l2ConBtn.Content = "";
-            r2ConBtn.Content = "";
-            shareConBtn.Content = "";
-            optionsConBtn.Content = "";
-            guideConBtn.Content = "";
-            muteConBtn.Content = "";
-            leftTouchConBtn.Content = "";
-            multiTouchConBtn.Content = "";
-            rightTouchConBtn.Content = "";
-            topTouchConBtn.Content = "";
-
-            l3ConBtn.Content = "";
-            lsuConBtn.Content = "";
-            lsrConBtn.Content = "";
-            lsdConBtn.Content = "";
-            lslConBtn.Content = "";
-
-            r3ConBtn.Content = "";
-            rsuConBtn.Content = "";
-            rsrConBtn.Content = "";
-            rsdConBtn.Content = "";
-            rslConBtn.Content = "";
-
-            upConBtn.Content = "";
-            rightConBtn.Content = "";
-            downConBtn.Content = "";
-            leftConBtn.Content = "";
-
-            fnlConBtn.Content = "";
-            fnrConBtn.Content = "";
-            blpConBtn.Content = "";
-            brpConBtn.Content = "";
-        }
-
-        private void PopulateHoverImages()
-        {
-            ImageSourceConverter sourceConverter = new ImageSourceConverter();
-
-            ImageSource temp =
-                sourceConverter.ConvertFromString(
-                    $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_Cross.png") as ImageSource;
-            ImageBrush crossHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_Circle.png") as ImageSource;
-            ImageBrush circleHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_Square.png") as ImageSource;
-            ImageBrush squareHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_Triangle.png") as ImageSource;
-            ImageBrush triangleHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_L1.png") as ImageSource;
-            ImageBrush l1Hover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_R1.png") as ImageSource;
-            ImageBrush r1Hover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_L2.png") as ImageSource;
-            ImageBrush l2Hover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_R2.png") as ImageSource;
-            ImageBrush r2Hover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_Share.png") as ImageSource;
-            ImageBrush shareHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_options.png") as ImageSource;
-            ImageBrush optionsHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_PS.png") as ImageSource;
-            ImageBrush guideHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_TouchLeft.png") as ImageSource;
-            ImageBrush leftTouchHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_TouchMulti.png") as ImageSource;
-            ImageBrush multiTouchTouchHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_TouchRight.png") as ImageSource;
-            ImageBrush rightTouchHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_TouchUpper.png") as ImageSource;
-            ImageBrush topTouchHover = new ImageBrush(temp);
-
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_LS.png") as ImageSource;
-            ImageBrush l3Hover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_LS.png") as ImageSource;
-            ImageBrush lsuHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_LS.png") as ImageSource;
-            ImageBrush lsrHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_LS.png") as ImageSource;
-            ImageBrush lsdHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_LS.png") as ImageSource;
-            ImageBrush lslHover = new ImageBrush(temp);
-
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_RS.png") as ImageSource;
-            ImageBrush r3Hover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_RS.png") as ImageSource;
-            ImageBrush rsuHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_RS.png") as ImageSource;
-            ImageBrush rsrHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_RS.png") as ImageSource;
-            ImageBrush rsdHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_RS.png") as ImageSource;
-            ImageBrush rslHover = new ImageBrush(temp);
-
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_Up.png") as ImageSource;
-            ImageBrush upHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_Right.png") as ImageSource;
-            ImageBrush rightHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_Down.png") as ImageSource;
-            ImageBrush downHover = new ImageBrush(temp);
-
-            temp = sourceConverter.ConvertFromString(
-                $"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/DS4-Config_Left.png") as ImageSource;
-            ImageBrush leftHover = new ImageBrush(temp);
-
-            hoverImages[crossConBtn] = crossHover;
-            hoverImages[circleConBtn] = circleHover;
-            hoverImages[squareConBtn] = squareHover;
-            hoverImages[triangleConBtn] = triangleHover;
-            hoverImages[l1ConBtn] = l1Hover;
-            hoverImages[r1ConBtn] = r1Hover;
-            hoverImages[l2ConBtn] = l2Hover;
-            hoverImages[r2ConBtn] = r2Hover;
-            hoverImages[shareConBtn] = shareHover;
-            hoverImages[optionsConBtn] = optionsHover;
-            hoverImages[guideConBtn] = guideHover;
-            hoverImages[muteConBtn] = guideHover;
-
-            hoverImages[leftTouchConBtn] = leftTouchHover;
-            hoverImages[multiTouchConBtn] = multiTouchTouchHover;
-            hoverImages[rightTouchConBtn] = rightTouchHover;
-            hoverImages[topTouchConBtn] = topTouchHover;
-            hoverImages[l3ConBtn] = l3Hover;
-            hoverImages[lsuConBtn] = lsuHover;
-            hoverImages[lsrConBtn] = lsrHover;
-            hoverImages[lsdConBtn] = lsdHover;
-            hoverImages[lslConBtn] = lslHover;
-            hoverImages[r3ConBtn] = r3Hover;
-            hoverImages[rsuConBtn] = rsuHover;
-            hoverImages[rsrConBtn] = rsrHover;
-            hoverImages[rsdConBtn] = rsdHover;
-            hoverImages[rslConBtn] = rslHover;
-
-            hoverImages[upConBtn] = upHover;
-            hoverImages[rightConBtn] = rightHover;
-            hoverImages[downConBtn] = downHover;
-            hoverImages[leftConBtn] = leftHover;
-
-            hoverImages[fnlConBtn] = guideHover;
-            hoverImages[fnrConBtn] = guideHover;
-            hoverImages[blpConBtn] = guideHover;
-            hoverImages[brpConBtn] = guideHover;
         }
 
         public void Reload(int device, ProfileEntity profile = null)
@@ -754,7 +326,7 @@ namespace DS4WinWPF.DS4Forms
             profileSettingsTabCon.DataContext = null;
             mappingListBox.DataContext = null;
             specialActionsTab.DataContext = null;
-            lightbarRect.DataContext = null;
+            controllerPicture.DataContext = null;
 
             deviceNum = device;
             if (profile != null)
@@ -812,7 +384,7 @@ namespace DS4WinWPF.DS4Forms
             profileSettingsTabCon.DataContext = profileSettingsVM;
             mappingListBox.DataContext = mappingListVM;
             specialActionsTab.DataContext = specialActionsVM;
-            lightbarRect.DataContext = profileSettingsVM;
+            controllerPicture.DataContext = profileSettingsVM;
 
             StickDeadZoneInfo lsMod = Global.LSModInfo[device];
             if (lsMod.deadzoneType == StickDeadZoneInfo.DeadZoneType.Radial)
@@ -870,7 +442,7 @@ namespace DS4WinWPF.DS4Forms
             profileSettingsTabCon.DataContext = null;
             mappingListBox.DataContext = null;
             specialActionsTab.DataContext = null;
-            lightbarRect.DataContext = null;
+            controllerPicture.DataContext = null;
 
             touchButtonUC.UnregisterDataContext();
             axialLSStickControl.UnregisterDataContext();
@@ -890,7 +462,7 @@ namespace DS4WinWPF.DS4Forms
             profileSettingsTabCon.DataContext = profileSettingsVM;
             mappingListBox.DataContext = mappingListVM;
             specialActionsTab.DataContext = specialActionsVM;
-            lightbarRect.DataContext = profileSettingsVM;
+            controllerPicture.DataContext = profileSettingsVM;
 
             conReadingsUserCon.LsDeadX = profileSettingsVM.LSDeadZone;
             conReadingsUserCon.RsDeadX = profileSettingsVM.RSDeadZone;
@@ -931,47 +503,28 @@ namespace DS4WinWPF.DS4Forms
             Closed?.Invoke(this, EventArgs.Empty);
         }
 
-        private void HoverConBtn_Click(object sender, RoutedEventArgs e)
+        private void ControllerPicture_ControlHovered(object sender, DS4Controls control)
         {
-            MappedControl mpControl = mappingListVM.Mappings[mappingListVM.SelectedIndex];
-            BindingWindow window = new BindingWindow(deviceNum, mpControl.Setting);
-            window.Owner = App.Current.MainWindow;
-            window.ShowDialog();
-            mpControl.UpdateMappingName();
-            UpdateHighlightLabel(mpControl);
-            Global.CacheProfileCustomsFlags(profileSettingsVM.Device);
+            mappingListVM.SelectedIndex = mappingListVM.ControlIndexMap[control];
+            // The light bar clears the text, and the same row again raises no selection change
+            UpdateHighlightLabel(mappingListVM.ControlMap[control]);
         }
 
-        private void InputControlHighlight(Button control)
+        private void ControllerPicture_ControlClicked(object sender, DS4Controls control)
         {
-            if (hoverImages.TryGetValue(control, out ImageBrush tempBrush))
-            {
-                picBoxHover.Source = tempBrush.ImageSource;
-                //picBoxHover.Width = tempBrush.ImageSource.Width * .8;
-                //picBoxHover.Height = tempBrush.ImageSource.Height * .8;
-                //control.Background = tempBrush;
-                //control.Background = new SolidColorBrush(Colors.Green);
-                //control.Width = tempBrush.ImageSource.Width;
-                //control.Height = tempBrush.ImageSource.Height;
-            }
+            mappingListVM.SelectedIndex = mappingListVM.ControlIndexMap[control];
+            ShowControlBindingWindow();
+        }
 
-            if (hoverLocations.TryGetValue(control, out HoverImageInfo tempInfo))
-            {
-                Canvas.SetLeft(picBoxHover, tempInfo.point.X);
-                Canvas.SetTop(picBoxHover, tempInfo.point.Y);
-                picBoxHover.Width = tempInfo.size.Width;
-                picBoxHover.Height = tempInfo.size.Height;
-                picBoxHover.Stretch = Stretch.Fill;
-                picBoxHover.Visibility = Visibility.Visible;
-            }
-
-            if (hoverIndexes.TryGetValue(control, out int tempIndex))
-            {
-                mappingListVM.SelectedIndex = tempIndex;
-                mappingListBox.ScrollIntoView(mappingListBox.SelectedItem);
-                MappedControl mapped = mappingListVM.Mappings[tempIndex];
-                UpdateHighlightLabel(mapped);
-            }
+        private void ControllerPicture_ControlRightClicked(object sender, DS4Controls control)
+        {
+            mappingListVM.SelectedIndex = mappingListVM.ControlIndexMap[control];
+            profileSettingsVM.PresetMenuUtil.SetHighlightControl(control);
+            ContextMenu cm = controllerPicture.FindResource("presetMenu") as ContextMenu;
+            MenuItem temp = cm.Items[0] as MenuItem;
+            temp.Header = profileSettingsVM.PresetMenuUtil.PresetInputLabel;
+            cm.PlacementTarget = controllerPicture;
+            cm.IsOpen = true;
         }
 
         private void UpdateHighlightLabel(MappedControl mapped)
@@ -983,22 +536,7 @@ namespace DS4WinWPF.DS4Forms
                 display += mapped.ShiftMappingName;
             }
 
-            highlightControlDisplayLb.Content = display;
-        }
-
-        private void ContBtn_MouseEnter(object sender, MouseEventArgs e)
-        {
-            Button control = sender as Button;
-            InputControlHighlight(control);
-        }
-
-        private void ContBtn_MouseLeave(object sender, MouseEventArgs e)
-        {
-            //Button control = sender as Button;
-            //control.Background = new SolidColorBrush(Colors.Transparent);
-            Canvas.SetLeft(picBoxHover, 0);
-            Canvas.SetTop(picBoxHover, 0);
-            picBoxHover.Visibility = Visibility.Hidden;
+            highlightControlDisplayLb.Text = display;
         }
 
         private void GyroOutModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1119,9 +657,7 @@ namespace DS4WinWPF.DS4Forms
         private void KeepSizeBtn_Click(object sender, RoutedEventArgs e)
         {
             keepsize = true;
-            ImageSourceConverter c = new ImageSourceConverter();
-            sizeImage.Source =
-                c.ConvertFromString($"{Global.ASSEMBLY_RESOURCE_PREFIX}component/Resources/checked.png") as ImageSource;
+            sizeImage.Data = (Geometry)FindResource("IconCheck");
         }
 
         public void Close()
@@ -1544,17 +1080,17 @@ namespace DS4WinWPF.DS4Forms
             specialActionsVM.ExportEnabledActions();
         }
 
-        private void Ds4LightbarColorBtn_MouseEnter(object sender, MouseEventArgs e)
+        private void ControllerPicture_LightbarHovered(object sender, EventArgs e)
         {
-            highlightControlDisplayLb.Content = "Click the lightbar for color picker";
+            highlightControlDisplayLb.Text = "Click the lightbar for color picker";
         }
 
-        private void Ds4LightbarColorBtn_MouseLeave(object sender, MouseEventArgs e)
+        private void ControllerPicture_LightbarLeft(object sender, EventArgs e)
         {
-            highlightControlDisplayLb.Content = "";
+            highlightControlDisplayLb.Text = "";
         }
 
-        private void Ds4LightbarColorBtn_Click(object sender, RoutedEventArgs e)
+        private void ControllerPicture_LightbarClicked(object sender, EventArgs e)
         {
             ColorPickerWindow dialog = new ColorPickerWindow();
             dialog.Owner = Application.Current.MainWindow;
@@ -1584,48 +1120,8 @@ namespace DS4WinWPF.DS4Forms
 
             if (activeWin && profileSettingsVM.UseControllerReadout)
             {
-                int index = -1;
-                switch(Program.rootHub.GetActiveInputControl(tempDeviceNum))
-                {
-                    case DS4Controls.None: break;
-                    case DS4Controls.Cross: index = 0; break;
-                    case DS4Controls.Circle: index = 1; break;
-                    case DS4Controls.Square: index = 2; break;
-                    case DS4Controls.Triangle: index = 3; break;
-                    case DS4Controls.Options: index = 4; break;
-                    case DS4Controls.Share: index = 5; break;
-                    case DS4Controls.DpadUp: index = 6; break;
-                    case DS4Controls.DpadDown: index = 7; break;
-                    case DS4Controls.DpadLeft: index = 8; break;
-                    case DS4Controls.DpadRight: index = 9; break;
-                    case DS4Controls.PS: index = 10; break;
-                    case DS4Controls.Mute: index = 11; break;
-                    case DS4Controls.L1: index = 12; break;
-                    case DS4Controls.R1: index = 13; break;
-                    case DS4Controls.L2: index = 14; break;
-                    case DS4Controls.R2: index = 15; break;
-                    case DS4Controls.L3: index = 16; break;
-                    case DS4Controls.R3: index = 17; break;
-                    case DS4Controls.TouchLeft: index = 18; break;
-                    case DS4Controls.TouchRight: index = 19; break;
-                    case DS4Controls.TouchMulti: index = 20; break;
-                    case DS4Controls.TouchUpper: index = 21; break;
-                    case DS4Controls.LYNeg: index = 22; break;
-                    case DS4Controls.LYPos: index = 23; break;
-                    case DS4Controls.LXNeg: index = 24; break;
-                    case DS4Controls.LXPos: index = 25; break;
-                    case DS4Controls.RYNeg: index = 26; break;
-                    case DS4Controls.RYPos: index = 27; break;
-                    case DS4Controls.RXNeg: index = 28; break;
-                    case DS4Controls.RXPos: index = 29; break;
-                    case DS4Controls.FnL: index = 30; break;
-                    case DS4Controls.FnR: index = 31; break;
-                    case DS4Controls.BLP: index = 32; break;
-                    case DS4Controls.BRP: index = 33; break;
-                    default: break;
-                }
-
-                if (index >= 0)
+                DS4Controls activeControl = Program.rootHub.GetActiveInputControl(tempDeviceNum);
+                if (mappingListVM.ControlIndexMap.TryGetValue(activeControl, out int index))
                 {
                     Dispatcher.BeginInvoke((Action)(() =>
                     {
@@ -1720,18 +1216,6 @@ namespace DS4WinWPF.DS4Forms
             Global.CacheProfileCustomsFlags(profileSettingsVM.Device);
         }
 
-        private void ConBtn_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
-        {
-            Button btn = sender as Button;
-            MappedControl mpControl = mappingListVM.Mappings[mappingListVM.SelectedIndex];
-            profileSettingsVM.PresetMenuUtil.SetHighlightControl(mpControl.Control);
-            ContextMenu cm = conCanvas.FindResource("presetMenu") as ContextMenu;
-            MenuItem temp = cm.Items[0] as MenuItem;
-            temp.Header = profileSettingsVM.PresetMenuUtil.PresetInputLabel;
-            cm.PlacementTarget = btn;
-            cm.IsOpen = true;
-        }
-
         private void PresetMenuItem_Click(object sender, RoutedEventArgs e)
         {
             MenuItem item = sender as MenuItem;
@@ -1748,7 +1232,7 @@ namespace DS4WinWPF.DS4Forms
                 }
 
                 Global.CacheProfileCustomsFlags(profileSettingsVM.Device);
-                highlightControlDisplayLb.Content = "";
+                highlightControlDisplayLb.Text = "";
             }
         }
 
@@ -1915,10 +1399,7 @@ namespace DS4WinWPF.DS4Forms
 
     public class ResourcePaths
     {
-        public string SizePNG { get => $"{Global.RESOURCES_PREFIX}/size.png"; }
-        public string DS4ConfigPNG { get => $"{Global.RESOURCES_PREFIX}/DS4 Config.png"; }
         public string DS4LightbarPNG { get => $"{Global.RESOURCES_PREFIX}/DS4 lightbar.png"; }
-        public string DS4ConfigRSPNG { get => $"{Global.RESOURCES_PREFIX}/DS4-Config_RS.png"; }
         public string RainbowPNG { get => $"{Global.RESOURCES_PREFIX}/rainbow.png"; }
     }
 
